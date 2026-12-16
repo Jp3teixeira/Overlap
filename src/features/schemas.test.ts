@@ -49,6 +49,19 @@ describe("exerciseSchema", () => {
       false,
     );
   });
+  it("jogadores: o máximo não pode ser menor que o mínimo", () => {
+    const bad = exerciseSchema.safeParse({
+      name: "X",
+      tags: ["posse"],
+      min_players: "10",
+      max_players: "8",
+    });
+    expect(bad.success).toBe(false);
+    expect(bad.error?.issues[0].path).toEqual(["max_players"]);
+    expect(
+      exerciseSchema.parse({ name: "X", tags: ["posse"], min_players: "8", max_players: "12" }),
+    ).toMatchObject({ min_players: 8, max_players: 12, organization: null, coaching_points: null });
+  });
 });
 
 describe("training schemas", () => {

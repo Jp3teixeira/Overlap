@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyFilters,
+  formatUsage,
   filtersToUrl,
   formatDuration,
   formatPlayers,
@@ -7,15 +9,22 @@ import {
   parseFilters,
   searchPattern,
   variantName,
+  type ExerciseFilters,
 } from "./filters";
 
 describe("parseFilters", () => {
   it("sem params devolve filtros vazios", () => {
-    expect(parseFilters({})).toEqual({ q: "", tags: [], archived: false });
+    expect(parseFilters({})).toEqual({
+      q: "",
+      tags: [],
+      archived: false,
+      players: null,
+      sort: "az",
+    });
   });
 
   it("lê pesquisa, etiquetas válidas (pela ordem da lista) e arquivados", () => {
-    expect(parseFilters({ q: "  rondo ", tags: "transicoes,posse", arq: "1" })).toEqual({
+    expect(parseFilters({ q: "  rondo ", tags: "transicoes,posse", arq: "1" })).toMatchObject({
       q: "rondo",
       tags: ["posse", "transicoes"],
       archived: true,
@@ -37,7 +46,13 @@ describe("parseFilters", () => {
 
 describe("filtersToUrl", () => {
   it("é o inverso de parseFilters", () => {
-    const f = { q: "1x1", tags: ["duelo_1x1" as const, "posse" as const], archived: true };
+    const f = {
+      q: "1x1",
+      tags: ["duelo_1x1" as const, "posse" as const],
+      archived: true,
+      players: null,
+      sort: "az" as const,
+    };
     const url = filtersToUrl(f);
     const sp = new URL(url, "https://x.pt").searchParams;
     expect(
@@ -104,5 +119,73 @@ describe("variantName", () => {
   it("nunca passa os 80 caracteres", () => {
     expect(variantName("x".repeat(80))).toHaveLength(80);
     expect(variantName("x".repeat(80)).endsWith(" (variante)")).toBe(true);
+  });
+});
+
+describe("parseFilters: jogadores e ordem", () => {
+  it("aceita números válidos e ordens conhecidas", () => {
+    expect(parseFilters({ jog: "10", ordem: "usados" })).toMatchObject({
+      players: 10,
+      sort: "usados",
+    });
+    expect(parseFilters({ jog: "0", ordem: "x" })).toMatchObject({ players: null, sort: "az" });
+    expect(filtersToUrl({ q: "", tags: [], archived: false, players: 8, sort: "recentes" })).toBe(
+      "/exercicios?jog=8&ordem=recentes",
+    );
+  });
+});
+
+describe("applyFilters", () => {
+  const ex = (
+    id: string,
+    name: string,
+    min: number | null,
+    max: number | null,
+    created_at: string,
+    search_text = "",
+  ) => ({
+    id,
+    name,
+    tags: ["posse" as const],
+    min_players: min,
+    max_players: max,
+    created_at,
+    search_text,
+  });
+  const list = [
+    ex("1", "Rondo 4x1", 5, 5, "2026-01-01"),
+    ex("2", "Posse com apoios", 8, 12, "2026-03-01", "Receção orientada"),
+    ex("3", "Finalização", null, null, "2026-02-01"),
+  ];
+  const base: ExerciseFilters = { q: "", tags: [], archived: false };
+
+  it("pesquisa sem acentos e em todas as palavras", () => {
+    expect(applyFilters(list, { ...base, q: "rececao" }).map((e) => e.id)).toEqual(["2"]);
+    expect(applyFilters(list, { ...base, q: "posse orientada" }).map((e) => e.id)).toEqual(["2"]);
+  });
+
+  it("jogadores: fica o que cabe no intervalo (sem limites = cabe sempre)", () => {
+    expect(applyFilters(list, { ...base, players: 10 }).map((e) => e.id)).toEqual(["3", "2"]);
+  });
+
+  it("ordena por nome, por uso ou pelos mais novos", () => {
+    expect(applyFilters(list, base).map((e) => e.id)).toEqual(["3", "2", "1"]);
+    const usage = new Map([["1", { count: 5, last: "2026-12-01" }]]);
+    expect(applyFilters(list, { ...base, sort: "usados" }, usage)[0].id).toBe("1");
+    expect(applyFilters(list, { ...base, sort: "recentes" }).map((e) => e.id)).toEqual([
+      "2",
+      "3",
+      "1",
+    ]);
+  });
+});
+
+describe("formatUsage", () => {
+  it("diz quantas vezes e a última", () => {
+    expect(formatUsage(undefined, (d) => d)).toBe("Ainda não usado");
+    expect(formatUsage({ count: 3, last: "2026-12-01" }, (d) => d)).toBe(
+      "Usado 3× · último 2026-12-01",
+    );
+    expect(formatUsage({ count: 1, last: null }, (d) => d)).toBe("Planeado 1×");
   });
 });

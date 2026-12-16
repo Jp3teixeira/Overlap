@@ -14,7 +14,7 @@ Lê isto no início de cada sessão. Para detalhe: `docs/PRD.md` (o quê), `docs
 
 ## O projeto
 
-App web privada para a equipa técnica do Candal Sub-11 (2 treinadores):
+App web para treinadores de futebol de formação (hoje usada pela equipa técnica do Candal Sub-11, 2 treinadores):
 
 - biblioteca de exercícios;
 - planeamento de treinos.
@@ -33,7 +33,7 @@ Desde 2026-12-16 é só isto: o plantel, as observações, os jogos e as estatí
   Para acrescentar um componente: `npx shadcn@latest add <nome>` no teu PC e ajustar aos tokens.
 - **Fonte:** Archivo variável, self-hosted em `src/fonts` (`next/font/local`). Sem pedidos ao Google.
 - **Supabase** (Postgres, Auth, Storage) via `@supabase/ssr`.
-- **Zod** para validação. Formulários com estado local (`useState`) e erros por campo vindos do `ActionResult` (ver `src/features/exercises/components/exercise-sheet.tsx`). Sem react-hook-form até um formulário o justificar.
+- **Zod** para validação. Formulários com estado local (`useState`) e erros por campo vindos do `ActionResult` (ver `src/features/exercises/components/exercise-form.tsx`). Sem react-hook-form até um formulário o justificar.
 - **Vitest** para testes unitários.
 - **Vercel** (deploy) e **GitHub** (repo privado).
 
@@ -94,8 +94,7 @@ docs/
 
 ```ts
 type ActionResult<T = void> =
-  | { ok: true; data: T }
-  | { ok: false; error: string; fieldErrors?: Record<string, string[]> };
+  { ok: true; data: T } | { ok: false; error: string; fieldErrors?: Record<string, string[]> };
 ```
 
 Os erros esperados não fazem `throw` para o cliente. A mensagem de erro é em PT-PT e diz como resolver.
@@ -105,6 +104,7 @@ Os erros esperados não fazem `throw` para o cliente. A mensagem de erro é em P
 **Equipa.** O `getCurrentTeam()` devolve `{ id, name, role, displayName }`. Todos os inserts levam `team_id`. Se o utilizador não tiver equipa, vê a página "Sem acesso".
 
 **Segurança.**
+
 - A RLS é a última linha de defesa e está sempre ativa.
 - A chave `service_role`/secret nunca entra no código da app.
 - No cliente só existem `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
@@ -112,6 +112,7 @@ Os erros esperados não fazem `throw` para o cliente. A mensagem de erro é em P
 **Estado.** Não há store global. Filtros e pesquisa ficam nos search params do URL. O estado local é `useState`.
 
 **Imagens.**
+
 - Comprimir no browser para WebP antes do upload: 1600 px para exercícios.
 - Caminho `{team_id}/exercises/{id}/{uuid}.webp`.
 - Mostrar com URL assinado de 1 h, gerado no servidor.

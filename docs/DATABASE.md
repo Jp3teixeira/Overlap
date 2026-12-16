@@ -20,13 +20,13 @@ erDiagram
   exercises ||--o{ training_session_exercises : "usado em"
 ```
 
-| Tabela                       | O que guarda                         | Notas                                                                                                                                                                                                                              |
-| ---------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `teams`                      | Espaço de trabalho da equipa técnica | Persiste entre épocas                                                                                                                                                                                                              |
-| `team_members`               | Quem tem acesso e com que papel      | Gerida só pelo dashboard                                                                                                                                                                                                           |
-| `exercises`                  | Biblioteca                           | `tags` é um array de enum; arquiva-se, não se apaga. `diagram` (jsonb) guarda o campo desenhado; `series`, `rest_seconds` e `success_criteria` vieram na 0002. `max_players`, `organization` e `coaching_points` já não são usados |
-| `training_sessions`          | Um treino                            | `status`: planeado, realizado ou cancelado                                                                                                                                                                                         |
-| `training_session_exercises` | Itens ordenados de um treino         | Da biblioteca ou livres                                                                                                                                                                                                            |
+| Tabela                       | O que guarda                         | Notas                                                                                                                                                                                                                                                             |
+| ---------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `teams`                      | Espaço de trabalho da equipa técnica | Persiste entre épocas                                                                                                                                                                                                                                             |
+| `team_members`               | Quem tem acesso e com que papel      | Gerida só pelo dashboard                                                                                                                                                                                                                                          |
+| `exercises`                  | Biblioteca                           | `tags` é um array de enum; arquiva-se, não se apaga. `diagram` (jsonb) guarda o campo desenhado; `series`, `rest_seconds` e `success_criteria` vieram na 0002. `organization`, `coaching_points` e `max_players` voltaram a uso (formulário completo, 2026-12-16) |
+| `training_sessions`          | Um treino                            | `status`: planeado, realizado ou cancelado (um planeado com data passada mostra-se como realizado). 0006: `updated_by` (quem mexeu por último) e `share_token` (link só de leitura; nulo = não partilhado)                                                        |
+| `training_session_exercises` | Itens ordenados de um treino         | Da biblioteca ou livres. 0006: `block` (enum `session_block`: inicial, fundamental, final). Mexer num item atualiza o `updated_at`/`updated_by` do treino (trigger)                                                                                               |
 
 ## Decisões de modelação (e os problemas que evitam)
 
@@ -68,6 +68,7 @@ Regras extra:
 
 - `teams` e `team_members` não têm escrita a partir da app. Só se mexem pelo dashboard/SQL.
 - `reorder_session_items(session_id, ids[])` é `security invoker`, por isso a RLS aplica-se.
+- `get_shared_session(token)` (0006) é `security definer` e pode ser chamada por `anon`: devolve **só** o plano do treino com aquele `share_token` (data, objetivo, itens e os textos e desenhos dos exercícios), nunca caminhos de imagens nem dados de pessoas. Sem token ou com token desligado devolve `null`. Desligar e voltar a ligar a partilha gera um token novo. Testado no `rls_smoke.sql` (D).
 
 **Storage:** bucket privado `team-media`, com limite de 2 MB por ficheiro e só imagens.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Archive, ArchiveRestore, ChevronLeft, Copy, Pencil } from "lucide-react";
@@ -12,58 +12,56 @@ import { formationLabel } from "../diagram";
 import { formatDuration, formatPlayers, formatRest } from "../filters";
 import { TAG_LABEL } from "../labels";
 import type { ExerciseRow } from "../types";
-import { ExerciseSheet } from "./exercise-sheet";
+import { formatDayShort } from "@/lib/dates";
+import { missingForClarity } from "../sections";
 import { AnimatedDiagram } from "./animated-diagram";
+import { ExerciseTexts } from "./exercise-texts";
 import { DiagramLegend } from "./pitch-diagram";
 
-const SECTIONS = [
-  { key: "description", label: "Como se joga" },
-  { key: "objectives", label: "Objetivos" },
-  { key: "success_criteria", label: "Critérios de sucesso" },
-] as const;
-
-const EXTRAS = [
-  { key: "rules", label: "Regras" },
-  { key: "variants", label: "Variantes" },
-] as const;
-
 /**
- * Ficha do exercício, feita para se perceber em 5 minutos: campo primeiro, depois os números
- * (duração, descanso, jogadores, espaço, material) e os três textos que interessam.
+ * Ficha do exercício, feita para outro treinador a perceber sem perguntar: campo primeiro,
+ * depois os números, os textos pela ordem de leitura e onde já foi usado.
  */
 export function ExerciseDetail({
   exercise,
+  history,
   canEdit,
-  autoEdit = false,
   back = { href: "/exercicios", label: "Exercícios" },
 }: {
   exercise: ExerciseRow;
+  history: { total: number; sessions: { id: string; session_date: string }[] };
   canEdit: boolean;
-  autoEdit?: boolean;
   /** Para onde volta a seta (ex.: o treino de onde se veio). */
   back?: { href: string; label: string };
 }) {
   const router = useRouter();
-  const [editing, setEditing] = useState(autoEdit && canEdit);
   const [pending, startTransition] = useTransition();
 
   const facts: { label: string; value: string; wide?: boolean }[] = [
     { label: "Duração", value: formatDuration(exercise.duration_min, exercise.series) },
     { label: "Descanso", value: formatRest(exercise.rest_seconds) },
-    { label: "Jogadores", value: formatPlayers(exercise.min_players) },
+    {
+      label: "Jogadores",
+      value: formatPlayers(exercise.min_players, exercise.max_players),
+    },
     { label: "Espaço", value: exercise.space ?? "" },
     { label: "Material", value: exercise.equipment ?? "", wide: true },
   ].filter((f) => f.value);
 
   const formation = formationLabel(exercise.diagram);
-  const extras = EXTRAS.filter((x) => exercise[x.key]?.trim());
+  const missing = missingForClarity({
+    hasDiagram: Boolean(exercise.diagram),
+    organization: exercise.organization,
+    description: exercise.description,
+    rules: exercise.rules,
+  });
 
   function duplicate() {
     startTransition(async () => {
       const result = await runAction(() => duplicateExercise(exercise.id));
       if (!result.ok) return void toast.error(result.error);
       toast.success("Cópia criada");
-      router.push(`/exercicios/${result.data.id}?editar=1`);
+      router.push(`/exercicios/${result.data.id}/editar`);
     });
   }
 
@@ -95,9 +93,11 @@ export function ExerciseDetail({
           {back.label}
         </Link>
         {canEdit && (
-          <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-            <Pencil className="!size-4" />
-            Editar
+          <Button variant="ghost" size="sm" asChild>
+            <Link href={`/exercicios/${exercise.id}/editar`}>
+              <Pencil className="!size-4" />
+              Editar
+            </Link>
           </Button>
         )}
       </div>
@@ -137,34 +137,39 @@ export function ExerciseDetail({
             </dl>
           )}
 
-          {SECTIONS.map(({ key, label }) =>
-            exercise[key]?.trim() ? (
-              <section key={key}>
-                <h2 className="text-muted-foreground mb-1 text-sm font-semibold">{label}</h2>
-                <p className="text-[17px] leading-[25px] whitespace-pre-wrap">{exercise[key]}</p>
-              </section>
-            ) : null,
+          <ExerciseTexts exercise={exercise} />
+
+          {canEdit && missing.length > 0 && (
+            <p className="border-border text-muted-foreground rounded-lg border border-dashed px-3 py-2.5 text-[13px] leading-[18px]">
+              Para outro treinador perceber, falta: {missing.join(", ")}.{" "}
+              <Link href={`/exercicios/${exercise.id}/editar`} className="text-primary font-medium">
+                Completar
+              </Link>
+            </p>
           )}
 
-          {extras.length > 0 && (
-            <details className="border-border rounded-lg border">
-              <summary className="flex min-h-11 cursor-pointer items-center px-3 text-[15px] font-medium">
-                Regras e variantes
-              </summary>
-              <div className="border-border flex flex-col gap-4 border-t px-3 py-3">
-                {extras.map(({ key, label }) => (
-                  <section key={key}>
-                    <h3 className="text-muted-foreground mb-1 text-[13px] font-semibold">
-                      {label}
-                    </h3>
-                    <p className="text-[17px] leading-[25px] whitespace-pre-wrap">
-                      {exercise[key]}
-                    </p>
-                  </section>
-                ))}
-              </div>
-            </details>
-          )}
+          <section>
+            <h2 className="text-muted-foreground mb-1 text-sm font-semibold">Histórico</h2>
+            {history.total === 0 ? (
+              <p className="text-[15px]">Ainda não entrou em nenhum treino.</p>
+            ) : (
+              <>
+                <p className="text-[15px]">Usado {history.total}× em treinos. Últimos:</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {history.sessions.map((t) => (
+                    <li key={t.id}>
+                      <Link
+                        href={`/treinos/${t.id}`}
+                        className="border-border bg-card active:bg-muted hit-44 inline-flex h-8 items-center rounded-full border px-3 text-[13px] font-medium"
+                      >
+                        {formatDayShort(t.session_date)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
         </div>
       </div>
 
@@ -193,8 +198,6 @@ export function ExerciseDetail({
           </Button>
         </div>
       )}
-
-      {canEdit && <ExerciseSheet open={editing} onOpenChange={setEditing} exercise={exercise} />}
     </article>
   );
 }

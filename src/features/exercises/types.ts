@@ -11,8 +11,14 @@ export type ExerciseListItem = {
   series: number | null;
   rest_seconds: number | null;
   min_players: number | null;
+  max_players: number | null;
   is_archived: boolean;
+  created_at: string;
   diagram: Diagram | null;
+  /** Vezes que entrou em treinos (não cancelados). */
+  use_count?: number;
+  /** Última vez que foi usado (até hoje). */
+  last_used?: string | null;
 };
 
 export type ExerciseRow = ExerciseListItem & {
@@ -20,6 +26,8 @@ export type ExerciseRow = ExerciseListItem & {
   description: string | null;
   objectives: string | null;
   success_criteria: string | null;
+  organization: string | null;
+  coaching_points: string | null;
   space: string | null;
   equipment: string | null;
   rules: string | null;

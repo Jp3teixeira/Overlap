@@ -1,6 +1,15 @@
 # Overlap — Roadmap
 
-> **2026-12-16 — limpeza:** o foco passa a ser só a biblioteca de exercícios e o planeamento de treinos. Saíram o plantel, as observações, os jogos, o jogo ao vivo, as estatísticas e o `/dev/ui` (migração `0005`). As fases F2 e F3 ficam só como registo. O próximo plano está a ser feito.
+> **2026-12-16 — limpeza:** o foco passa a ser só a biblioteca de exercícios e o planeamento de treinos. Saíram o plantel, as observações, os jogos, o jogo ao vivo, as estatísticas e o `/dev/ui` (migração `0005`). As fases F2 e F3 ficam só como registo.
+
+## Plano B: treinador sozinho ou em dupla (2026-12-16)
+
+Feito no ramo `claude/project-thread-eyhbcs`. Precisa da migração `0006` aplicada antes de ir para `main`.
+
+- [x] **B1 Fundamentos:** paleta própria (teal + âmbar, sem cores de clube), alvos de 44 px (`hit-44`), sem maiúsculas espaçadas, página do treino com leituras em paralelo e biblioteca só ao abrir "Adicionar".
+- [x] **B2 Treino:** partes (inicial, fundamental, final); tocar num exercício abre a folha do item (minutos, parte, nota, ordem); fecho automático depois do dia com nota opcional; "Mexido por…"; partilhar (texto para WhatsApp + link só de leitura `/p/[token]`); histórico com os exercícios de cada treino. Sem modo "no campo" (decisão do João).
+- [x] **B3 Exercício:** formulário numa página própria com organização, como funciona, regras, objetivos, pontos de ensino, critérios, variantes e jogadores mín.–máx.; aviso do que falta para outro treinador perceber; editor do campo em ecrã inteiro; biblioteca em cartões com filtro de jogadores, ordem (A–Z, mais usados, novos), pesquisa sem acentos e "usado N×"; ficha com histórico.
+- [ ] **B4 (por decidir):** registo de novas equipas, biblioteca base, primeiro acesso.
 
 Uma "sessão" são cerca de 2 h com o Claude Code. As estimativas são por alto, para planear e não para cumprir.
 

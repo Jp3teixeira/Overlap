@@ -264,6 +264,7 @@ function LibraryPicker({
           {visible.map((e) => {
             const meta = [
               formationLabel(e.diagram),
+              e.use_count ? `usado ${e.use_count}×` : "nunca usado",
               formatDuration(e.duration_min, e.series),
               e.tags.map((t) => TAG_LABEL[t]).join(", "),
             ]
