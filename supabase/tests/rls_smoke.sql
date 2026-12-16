@@ -18,8 +18,8 @@ select set_config('test.member_id',
 set local role anon;
 do $$ begin
   begin
-    perform 1 from public.players limit 1;
-    raise exception 'FAIL A: anónimo conseguiu ler jogadores';
+    perform 1 from public.exercises limit 1;
+    raise exception 'FAIL A: anónimo conseguiu ler exercícios';
   exception when insufficient_privilege then
     raise notice 'PASS A: anónimo sem acesso';
   end;
@@ -32,38 +32,38 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000ff","r
 do $$
 declare n int; t text;
 begin
-  foreach t in array array['teams', 'team_members', 'players', 'player_observations', 'exercises',
-                           'training_sessions', 'training_session_exercises', 'matches'] loop
+  foreach t in array array['teams', 'team_members', 'exercises',
+                           'training_sessions', 'training_session_exercises'] loop
     execute format('select count(*) from public.%I', t) into n;
     if n <> 0 then raise exception 'FAIL B: estranho vê % linhas em %', n, t; end if;
   end loop;
   begin
-    insert into public.players (team_id, name) values (current_setting('test.team_id')::uuid, 'Intruso');
-    raise exception 'FAIL B: estranho inseriu um jogador';
+    insert into public.exercises (team_id, name, tags)
+    values (current_setting('test.team_id')::uuid, 'Intruso', '{aquecimento}');
+    raise exception 'FAIL B: estranho inseriu um exercício';
   exception when insufficient_privilege then null;
   end;
   raise notice 'PASS B: estranho não vê nem escreve nada';
 end $$;
 reset role;
 
--- C) Treinador da equipa: lê e escreve; não pode assinar como outra pessoa
+-- C) Treinador da equipa: lê e escreve exercícios, treinos e o plano do treino
 set local role authenticated;
 select set_config('request.jwt.claims',
   json_build_object('sub', current_setting('test.member_id'), 'role', 'authenticated')::text, true);
 do $$
-declare pid uuid;
+declare eid uuid; sid uuid;
 begin
-  insert into public.players (team_id, name)
-  values (current_setting('test.team_id')::uuid, 'Jogador Teste') returning id into pid;
-  insert into public.player_observations (team_id, player_id, body)
-  values (current_setting('test.team_id')::uuid, pid, 'Observação de teste');
-  begin
-    insert into public.player_observations (team_id, player_id, body, author_id)
-    values (current_setting('test.team_id')::uuid, pid, 'Autor falso', '00000000-0000-0000-0000-0000000000ff');
-    raise exception 'FAIL C: aceitou observação com autor falso';
-  exception when insufficient_privilege then null;
-  end;
-  raise notice 'PASS C: treinador lê e escreve; autor protegido';
+  insert into public.exercises (team_id, name, tags)
+  values (current_setting('test.team_id')::uuid, 'Exercício Teste', '{aquecimento}') returning id into eid;
+  insert into public.training_sessions (team_id, session_date)
+  values (current_setting('test.team_id')::uuid, current_date) returning id into sid;
+  insert into public.training_session_exercises (team_id, session_id, exercise_id, position, duration_min)
+  values (current_setting('test.team_id')::uuid, sid, eid, 0, 15);
+  if (select count(*) from public.training_session_exercises where session_id = sid) <> 1 then
+    raise exception 'FAIL C: treinador não vê o plano do treino';
+  end if;
+  raise notice 'PASS C: treinador lê e escreve exercícios e treinos';
 end $$;
 reset role;
 

@@ -16,10 +16,10 @@ Lê isto no início de cada sessão. Para detalhe: `docs/PRD.md` (o quê), `docs
 
 App web privada para a equipa técnica do Candal Sub-11 (2 treinadores):
 
-- plantel + observações;
-- jogos + análise pós-jogo;
 - biblioteca de exercícios;
 - planeamento de treinos.
+
+Desde 2026-12-16 é só isto: o plantel, as observações, os jogos e as estatísticas saíram (migração 0005). O objetivo é virar produto para outros treinadores. Não voltar a guardar dados de jogadores sem o João pedir.
 
 É usada sobretudo **no telemóvel, no campo, por pessoas com pouca paciência**. Cada ecrã tem de ser rápido.
 
@@ -33,7 +33,7 @@ App web privada para a equipa técnica do Candal Sub-11 (2 treinadores):
   Para acrescentar um componente: `npx shadcn@latest add <nome>` no teu PC e ajustar aos tokens.
 - **Fonte:** Archivo variável, self-hosted em `src/fonts` (`next/font/local`). Sem pedidos ao Google.
 - **Supabase** (Postgres, Auth, Storage) via `@supabase/ssr`.
-- **Zod** para validação. Formulários com estado local (`useState`) e erros por campo vindos do `ActionResult` (ver `src/features/players/components/player-sheet.tsx`). Sem react-hook-form até um formulário o justificar.
+- **Zod** para validação. Formulários com estado local (`useState`) e erros por campo vindos do `ActionResult` (ver `src/features/exercises/components/exercise-sheet.tsx`). Sem react-hook-form até um formulário o justificar.
 - **Vitest** para testes unitários.
 - **Vercel** (deploy) e **GitHub** (repo privado).
 
@@ -55,13 +55,11 @@ src/
     (auth)/login/page.tsx
     (app)/layout.tsx          # AppShell autenticado (nav inferior / barra lateral)
     (app)/page.tsx            # Início
-    (app)/plantel/...         # rotas em PT; código em EN
-    (app)/jogos/...
-    (app)/exercicios/...
+    (app)/exercicios/...      # rotas em PT; código em EN
     (app)/treinos/...
   components/ui/              # gerado pelo shadcn — só se mexe nos tokens
   components/                 # componentes partilhados (AppShell, ResponsiveSheet, TimeBar...)
-  features/<module>/          # players, observations, matches, exercises, training
+  features/<module>/          # exercises, training
     schemas.ts                # Zod: validação partilhada entre o form e o servidor
     queries.ts                # leituras ("server-only")
     actions.ts                # Server Actions (escritas)
@@ -79,7 +77,7 @@ supabase/tests/rls_smoke.sql
 docs/
 ```
 
-**`src/features/players` é o módulo de referência.** Os módulos seguintes copiam o seu padrão.
+**`src/features/exercises` é o módulo de referência.** Os módulos seguintes copiam o seu padrão.
 
 ## Padrões obrigatórios
 
@@ -114,15 +112,15 @@ Os erros esperados não fazem `throw` para o cliente. A mensagem de erro é em P
 **Estado.** Não há store global. Filtros e pesquisa ficam nos search params do URL. O estado local é `useState`.
 
 **Imagens.**
-- Comprimir no browser para WebP antes do upload: 512 px para jogadores, 1600 px para exercícios.
-- Caminho `{team_id}/{players|exercises}/{id}/{uuid}.webp`.
+- Comprimir no browser para WebP antes do upload: 1600 px para exercícios.
+- Caminho `{team_id}/exercises/{id}/{uuid}.webp`.
 - Mostrar com URL assinado de 1 h, gerado no servidor.
 
 **Datas.** Fuso Europe/Lisbon. As colunas `date` não têm hora nem fuso. A formatação é pt-PT ("qua, 5 nov").
 
 **Nomes.** Código, ficheiros e base de dados em inglês. Rotas e toda a UI em PT-PT.
 Os schemas Zod usam os **nomes das colunas da BD (snake_case)**, para o resultado do `safeParse` ir direto para o `insert`/`update` sem camada de mapeamento.
-As listas de valores (posições, etiquetas, etc.) vivem nos `labels.ts` e têm de bater certo com os enums da migração.
+As listas de valores (etiquetas, estados, etc.) vivem nos `labels.ts` e têm de bater certo com os enums da migração.
 
 **UI.** Segue o `docs/DESIGN.md`: usar primeiro os componentes de `src/components`, só os tokens definidos, inputs com 16 px, alvos de toque com 44 px.
 
@@ -133,12 +131,12 @@ As listas de valores (posições, etiquetas, etc.) vivem nos `labels.ts` e têm 
 3. **Toca só nesses ficheiros.** Nada de refactors, renomeações ou "melhorias" fora do âmbito.
 4. **Sem dependências novas sem perguntar.**
 5. **Schema:** nunca edites uma migração aplicada. Uma mudança é sempre uma migração nova + atualizar o `docs/DATABASE.md` + `npm run db:types`. Uma tabela nova leva `team_id` + RLS + políticas + entrada no `rls_smoke.sql`.
-6. **Nunca dados reais de jogadores** em código, seeds, testes, logs ou commits.
+6. **Nunca dados reais de pessoas** em código, seeds, testes, logs ou commits.
 7. Se o pedido contradiz estes documentos, **para e pergunta**.
 8. **No fim de cada tarefa:**
    - `lint`, `typecheck`, `test` e `build` a passar;
    - lista curta do que testar à mão no telemóvel;
-   - sugestão de mensagem de commit: `feat(plantel): 2.3 criar e editar jogador`.
+   - sugestão de mensagem de commit: `feat(treinos): 5.3 criar treino`.
 
 ## Testes
 

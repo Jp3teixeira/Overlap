@@ -14,7 +14,7 @@ const isPublic = (pathname: string) =>
  */
 export async function updateSession(request: NextRequest) {
   if (!hasSupabaseEnv()) {
-    // Em desenvolvimento deixa abrir (dá para ver o /dev/ui antes de haver Supabase).
+    // Em desenvolvimento deixa abrir (dá para ver as páginas antes de haver Supabase).
     // Em produção falha fechado.
     if (process.env.NODE_ENV === "development") return NextResponse.next({ request });
     return new NextResponse("Configuração do Supabase em falta.", { status: 500 });

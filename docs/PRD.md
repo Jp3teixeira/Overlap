@@ -1,12 +1,14 @@
 # Overlap — PRD
 
-> Versão MVP · atualizado a 2026-11-04 · dono: João Teixeira
+> Versão MVP · atualizado a 2026-12-16 · dono: João Teixeira
+>
+> **2026-12-16:** o foco passa a ser só a **biblioteca de exercícios** e o **planeamento de treinos**, para virar produto para outros treinadores. Saíram o plantel, as observações, os jogos, o jogo ao vivo e as estatísticas (migração 0005). O plano da nova fase ainda está a ser feito.
 
 ## O que é
 
-App web privada para a equipa técnica do Candal Sub-11. Junta num só sítio o que hoje vive na cabeça de dois treinadores: o plantel e as observações sobre cada miúdo, os jogos e a análise pós-jogo, os exercícios que usamos e o planeamento dos treinos.
+App web privada para a equipa técnica do Candal Sub-11. Junta num só sítio os exercícios que a equipa técnica usa e o planeamento dos treinos.
 
-**Proposta de valor:** preparar e registar o trabalho da equipa técnica mais depressa do que numa mensagem de WhatsApp.
+**Proposta de valor:** encontrar um exercício e planear um treino mais depressa do que numa mensagem de WhatsApp ou num caderno.
 
 **Concorrente real:** WhatsApp entre treinadores + notas do telemóvel. Se uma ação demorar mais do que isso, perde.
 
@@ -18,16 +20,15 @@ App web privada para a equipa técnica do Candal Sub-11. Junta num só sítio o 
 | Tiago Bandeira | `coach` | Treinador principal |
 | Sr. Fernando | `staff` (só leitura) | Futuro, fora do MVP |
 
-Sem contas de pais nem jogadores. As contas são criadas à mão no Supabase (não há registo na app).
+Sem contas de pais nem jogadores, e sem dados de jogadores. As contas são criadas à mão no Supabase (não há registo na app).
 
 ## Princípios (valem para cada ecrã)
 
 1. **Telemóvel primeiro.** Tudo pensado para uma mão, no campo. O computador é secundário.
-2. **Registar uma observação em menos de 30 segundos.** No máximo 3 toques mais o texto.
+2. **Planear um treino em menos de 3 minutos.**
 3. **Quase tudo opcional.** Obrigatório só o mínimo para o registo fazer sentido.
-4. **Sem notas, rankings ou comparações entre crianças.** Texto livre, não números.
-5. **Dados mínimos.** Ver "Dados e privacidade".
-6. **A segurança vive na base de dados (RLS),** nunca só na interface.
+4. **Dados mínimos.** Ver "Dados e privacidade".
+5. **A segurança vive na base de dados (RLS),** nunca só na interface.
 
 ## MVP
 
@@ -36,22 +37,6 @@ Sem contas de pais nem jogadores. As contas são criadas à mão no Supabase (n�
 **Login**
 - Email + password, sessão persistente (entrar uma vez no telemóvel e ficar).
 - Sem registo, sem recuperação de password na app (resolve-se no dashboard do Supabase).
-
-**Plantel + observações**
-- Lista de jogadores: foto ou número, nome, posições.
-- Ficha: nome, número, ano de nascimento, posições, pé, **foco atual** (1 linha), foto.
-- Cronologia de observações (mais recente primeiro, com autor e ligação ao treino/jogo).
-- **Observação rápida:** escolher jogador → escrever → guardar. Se houver treino ou jogo hoje, liga-se sozinha.
-- Arquivar jogador (não apagar).
-- *Aceitação:* observação registada em < 30 s, cronometrada no telemóvel.
-
-**Jogos + análise**
-- Calendário: data, hora, adversário, casa/fora, tipo (oficial/particular/torneio), competição.
-- "Adicionar vários" para carregar o calendário da época de uma vez.
-- Resultado + análise em 3 campos: *Correu bem*, *Correu mal*, *O que trabalhar*.
-- Links opcionais: página do ZeroZero e vídeo.
-- Observações de jogadores ligadas ao jogo.
-- *Aceitação:* análise do jogo de fim de semana feita no telemóvel em < 3 min.
 
 **Biblioteca de exercícios**
 - Obrigatório: nome + pelo menos 1 etiqueta. Tudo o resto em "Mais detalhes".
@@ -67,15 +52,11 @@ Sem contas de pais nem jogadores. As contas são criadas à mão no Supabase (n�
 - Reordenar, total automático vs. alvo, barra de tempo.
 - Material do treino juntado a partir dos exercícios.
 - Duplicar treino.
-- Fecho: marcar como realizado + nota pós-treino + observações ligadas.
+- Fecho: marcar como realizado + nota pós-treino.
 - *Aceitação:* planear um treino de 5 exercícios em < 3 min.
 
 **Início**
-- Próximo treino, próximo jogo, último resultado, 3 atalhos (Observação, Novo treino, Registar jogo). Nada mais.
-
-**Jogo ao vivo e estatísticas** (entrou depois do MVP)
-- Registar jogo (a ver o vídeo da câmara, depois do jogo): convocatória, campo com os 7, banco, relógio do vídeo (minuto ajustável), substituições, golos com marcador e assistência, e por jogador: remates (à baliza/fora), cantos, faltas, bolas perdidas e recuperadas. A equipa soma-se sozinha; o adversário tem contadores simples. Estatísticas estilo Flashscore (Nós vs Eles).
-- Estatísticas (`/estatisticas`): resultados da equipa, médias por jogo, marcadores, assistências, jogos e minutos por jogador. Soma os jogos registados ao vivo e os valores de base de cada jogador (o que já se jogou antes da app).
+- Próximo treino e 2 atalhos (Treino, Exercícios). Nada mais.
 
 ### Should have
 - App instalável no ecrã principal (PWA básica, sem offline).
@@ -91,32 +72,25 @@ Sem contas de pais nem jogadores. As contas são criadas à mão no Supabase (n�
 
 ## Fluxos principais
 
-1. **Depois do treino:** Início → Observação → escolher jogador → escrever (ou ditar) → Guardar. Repetir para o próximo jogador sem fechar.
-2. **Depois do jogo:** Jogos → jogo de hoje → Registar resultado → 3 campos → Guardar → Observações.
-3. **Preparar treino:** Treinos → Novo (ou Duplicar o último) → Adicionar exercícios → acertar minutos → Guardar.
-4. **No campo:** Treinos → treino de hoje → tocar num exercício → vista de leitura.
-5. **Carregar a época:** Jogos → Adicionar vários → colar/escrever jornadas.
+1. **Preparar treino:** Treinos → Novo (ou Duplicar o último) → Adicionar exercícios → acertar minutos → Guardar.
+2. **No campo:** Treinos → treino de hoje → tocar num exercício → vista de leitura.
+3. **Depois do treino:** treino de hoje → Marcar como realizado → nota pós-treino.
 
 ## Dados e privacidade
 
-Guardamos de cada jogador: nome como é chamado, número, ano de nascimento, posições, pé, foco atual, foto, observações.
-
-Não guardamos: data de nascimento completa, contactos, dados de saúde, notas numéricas.
+A app não guarda dados de jogadores (saíram a 2026-12-16). Guarda exercícios, imagens de exercícios e treinos de cada equipa.
 
 Regras:
-- Fotos num bucket **privado**, servidas por URLs assinados de curta duração. Nunca URLs públicos.
-- Antes de carregar fotos: confirmar com o clube (Sr. Fernando) que a autorização de imagem da inscrição cobre uso interno pela equipa técnica.
-- Escrever cada observação como se o encarregado de educação a fosse ler (pode pedir acesso ao abrigo do RGPD).
+- Imagens num bucket **privado**, servidas por URLs assinados de curta duração. Nunca URLs públicos.
 - Cada equipa só vê os seus dados (RLS, testado). Se a app for usada por outras equipas, o isolamento já existe.
-- Nunca dados reais de jogadores em código, seeds, testes ou commits.
+- Nunca dados reais de pessoas em código, seeds, testes ou commits.
 - Backup semanal cifrado (o plano grátis do Supabase não tem backups).
 
 ## Critérios de sucesso (4 semanas depois do MVP em uso)
 
 - Pelo menos 2 dos 3 treinos semanais planeados na app.
-- 1 análise por jogo.
 - O Tiago abre a app sem ninguém lhe pedir.
-- Observação em < 30 s, medida no campo.
+- Encontrar um exercício em < 10 s, medido no campo.
 
 ## Registo de decisões
 
@@ -134,3 +108,4 @@ Regras:
 | 2026-11-04 | Visual claro, azul-escuro + branco, marca discreta | Pedido do João |
 | 2026-11-04 | Ordem: plantel → jogos → exercícios → treinos | Dados que se perdem primeiro (jornadas, observações) |
 | 2026-11-04 | Contas criadas à mão, sem registo/recuperação na app | 2 utilizadores, menos ecrãs |
+| 2026-12-16 | Foco só em exercícios + treinos; saem plantel, observações, jogos e estatísticas | Virar produto para outros treinadores; dados de menores são um passivo |

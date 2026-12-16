@@ -5,6 +5,7 @@
 - Schema do MVP: `supabase/migrations/0001_initial_schema.sql`
 - Criar equipa e membros (uma vez): `supabase/bootstrap.sql`
 - Teste de segurança: `supabase/tests/rls_smoke.sql`
+- 2026-12-16, migração 0005: saíram `players`, `player_observations` e `matches` (e os enums `player_position`, `dominant_foot`, `match_kind`, `match_venue`). O produto foca-se na biblioteca de exercícios e no planeamento de treinos, e deixa de guardar dados de menores. As migrações 0003 e 0004 ficam no histórico, mas as colunas que criaram já não existem.
 
 A migração 0001 foi testada em Postgres 16 com 23 testes de isolamento e integridade, todos a passar.
 
@@ -13,57 +14,41 @@ A migração 0001 foi testada em Postgres 16 com 23 testes de isolamento e integ
 ```mermaid
 erDiagram
   teams ||--o{ team_members : tem
-  teams ||--o{ players : tem
   teams ||--o{ exercises : tem
   teams ||--o{ training_sessions : tem
-  teams ||--o{ matches : tem
-  players ||--o{ player_observations : recebe
   training_sessions ||--o{ training_session_exercises : contém
   exercises ||--o{ training_session_exercises : "usado em"
-  training_sessions |o--o{ player_observations : "contexto de"
-  matches |o--o{ player_observations : "contexto de"
 ```
 
 | Tabela                       | O que guarda                         | Notas                                                                                                                                                                                                                              |
 | ---------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `teams`                      | Espaço de trabalho da equipa técnica | Persiste entre épocas                                                                                                                                                                                                              |
 | `team_members`               | Quem tem acesso e com que papel      | Gerida só pelo dashboard                                                                                                                                                                                                           |
-| `players`                    | Ficha do jogador                     | `is_active = false` para arquivar. `stats_base` (jsonb, migração 0004): jogos, minutos, golos e assistências de antes da app, somados às estatísticas (validado por `statsBaseSchema`). |
-| `player_observations`        | Texto livre sobre um jogador         | Ligação opcional a um treino ou jogo                                                                                                                                                                                               |
 | `exercises`                  | Biblioteca                           | `tags` é um array de enum; arquiva-se, não se apaga. `diagram` (jsonb) guarda o campo desenhado; `series`, `rest_seconds` e `success_criteria` vieram na 0002. `max_players`, `organization` e `coaching_points` já não são usados |
 | `training_sessions`          | Um treino                            | `status`: planeado, realizado ou cancelado                                                                                                                                                                                         |
 | `training_session_exercises` | Itens ordenados de um treino         | Da biblioteca ou livres                                                                                                                                                                                                            |
-| `matches`                    | Jogo + resultado + análise           | Resultado `null` = ainda não jogado. `live` (jsonb, migração 0003) guarda o jogo ao vivo: convocatória, onze inicial, substituições, relógio e contagens (validado por `liveSchema`); ao terminar, o resultado passa para `goals_for`/`goals_against`                                                                                                                                                                                                |
 
 ## Decisões de modelação (e os problemas que evitam)
 
 1. **`team_id` em todas as tabelas.** A RLS fica numa linha por política, sem joins, e acrescentar outra equipa ou utilizador não obriga a mudar o schema.
 
-2. **Chaves estrangeiras compostas `(id, team_id)`.** Uma observação de um jogador da equipa A não pode ficar marcada como sendo da equipa B. É a base de dados que o garante, não o código.
+2. **Chaves estrangeiras compostas `(id, team_id)`.** Um item de um treino da equipa A não pode apontar para um exercício da equipa B. É a base de dados que o garante, não o código.
 
 3. **Duração e notas ficam no item do treino, não no exercício.** Editar o "Jogo do Galo" na biblioteca não reescreve os treinos passados.
 
 4. **Itens livres:** `exercise_id = null` + `custom_title`. Não obriga a criar na biblioteca o "Jogo final".
 
-5. **Arquivar em vez de apagar** jogadores e exercícios. Um exercício usado num treino nem sequer pode ser apagado (FK `tse_exercise_fk`).
+5. **Arquivar em vez de apagar** exercícios. Um exercício usado num treino nem sequer pode ser apagado (FK `tse_exercise_fk`).
    - A FK é `deferrable`, para que apagar uma equipa inteira funcione.
    - A app mostra "Arquivar" e nunca "Apagar" para exercícios.
 
-6. **Apagar um treino ou jogo não apaga observações.** Só se perde a ligação (`on delete set null (coluna)`).
+6. **Época derivada da data** (julho a junho). Não há tabela de épocas no MVP. A biblioteca continua de época para época.
 
-7. **Época derivada da data** (julho a junho). Não há tabela de épocas no MVP. Na época seguinte, arquivam-se os miúdos que saem e a biblioteca continua.
-
-8. **Listas fixas como enum** (posições, etiquetas, estado, tipo de jogo). São simples e validadas pela BD.
+7. **Listas fixas como enum** (etiquetas, estado do treino). São simples e validadas pela BD.
    - Nova etiqueta: `alter type public.exercise_tag add value 'x';` numa migração nova.
    - Os nomes que aparecem na UI vivem num mapa em `src/features/exercises/labels.ts`.
 
-9. **Só o ano de nascimento,** nunca a data completa. Fica a idade sem dados a mais.
-
-10. **Jogo ao vivo em jsonb, não em tabelas:** os eventos do jogo (golos, remates, substituições) vivem em `matches.live`, validados em código, como o `diagram` dos exercícios. Evita 2–3 tabelas novas com RLS para algo que só se lê jogo a jogo. Se um dia houver estatísticas por época, calculam-se a partir destes jsonb ou migram para uma tabela `match_events`.
-
-11. **Estatísticas sem tabelas:** não há tabela de estatísticas. A página `/estatisticas` calcula tudo a partir dos resultados dos jogos, dos `matches.live` terminados e do `players.stats_base`. Os valores de base são um jsonb por jogador (e não um jogo "fantasma") para não inventar jogos que não foram registados.
-
-12. **Ficaram de fora de propósito:** objetivos e as tabelas do quadro tático. Entram com uma migração própria quando saírem do stand-by.
+8. **Ficaram de fora de propósito:** objetivos e as tabelas do quadro tático. Entram com uma migração própria quando saírem do stand-by.
 
 ## Segurança (RLS)
 
@@ -82,14 +67,13 @@ Há duas funções de autorização, ambas `security definer` para não haver re
 Regras extra:
 
 - `teams` e `team_members` não têm escrita a partir da app. Só se mexem pelo dashboard/SQL.
-- Ao criar uma observação, `author_id` tem de ser o utilizador autenticado. Ninguém escreve em nome de outro.
 - `reorder_session_items(session_id, ids[])` é `security invoker`, por isso a RLS aplica-se.
 
 **Storage:** bucket privado `team-media`, com limite de 2 MB por ficheiro e só imagens.
 
-- Caminhos: `{team_id}/players/{player_id}/{uuid}.webp` e `{team_id}/exercises/{exercise_id}/{uuid}.webp`.
+- Caminho: `{team_id}/exercises/{exercise_id}/{uuid}.webp`. Fotos antigas de jogadores (`{team_id}/players/...`) apagam-se à mão no dashboard.
 - As políticas leem o `team_id` do primeiro segmento do caminho. Um caminho mal formado é negado.
-- As colunas `photo_path` e `image_path` têm um `check` que obriga o caminho a começar pelo `team_id` da linha.
+- A coluna `image_path` tem um `check` que obriga o caminho a começar pelo `team_id` da linha.
 - As imagens mostram-se com URLs assinados criados no servidor (validade de 1 hora). Nunca `getPublicUrl`.
 
 ## Como mudar o schema (passo a passo)
@@ -106,7 +90,7 @@ Regras extra:
 
 1. Supabase → novo projeto numa região da UE.
 2. Authentication → Sign In / Providers: desligar **"Allow new users to sign up"**. Email + password ligado.
-3. SQL Editor → colar e correr `0001_initial_schema.sql`.
+3. SQL Editor → colar e correr as migrações por ordem (`0001` a `0005`).
 4. Authentication → Users → **Add user** → Create new user (com "Auto Confirm User" ligado).
 5. SQL Editor → colar `bootstrap.sql`, trocar o email pelo da conta e correr. Não fazer commit da versão com emails.
 6. SQL Editor → `tests/rls_smoke.sql`. Esperado: `PASS A`, `PASS B`, `PASS C`.

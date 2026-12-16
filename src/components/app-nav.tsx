@@ -2,27 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, Timer, TrafficCone, Users } from "lucide-react";
-import { BallIcon } from "@/components/icons/ball-icon";
+import { House, Timer, TrafficCone } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", label: "Início", icon: House },
-  { href: "/plantel", label: "Plantel", icon: Users },
-  { href: "/jogos", label: "Jogos", icon: BallIcon },
   { href: "/exercicios", label: "Exercícios", icon: TrafficCone },
   { href: "/treinos", label: "Treinos", icon: Timer },
 ] as const;
 
-/** Páginas que ficam "dentro" de uma secção sem estarem debaixo do seu URL. */
-const ALSO_UNDER: Record<string, string[]> = { "/jogos": ["/estatisticas"] };
-
 function isActive(pathname: string | null, href: string) {
   if (!pathname) return false;
   if (href === "/") return pathname === "/";
-  return [href, ...(ALSO_UNDER[href] ?? [])].some(
-    (base) => pathname === base || pathname.startsWith(`${base}/`),
-  );
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 type Variant = "sidebar" | "bottom";
@@ -56,7 +48,7 @@ export function NavLinks({ variant, pathname }: { variant: Variant; pathname: st
   }
 
   return (
-    <ul className="grid grid-cols-5">
+    <ul className="grid grid-cols-3">
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href);
         return (

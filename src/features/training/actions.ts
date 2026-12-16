@@ -70,7 +70,7 @@ export async function closeSession(
   });
 }
 
-/** Apaga o treino e os seus itens. As observações ligadas ficam guardadas (perdem só a ligação). */
+/** Apaga o treino e os seus itens. */
 export async function deleteSession(id: string): Promise<ActionResult> {
   if (!uuid.safeParse(id).success) return fail("Treino inválido.");
   const team = await getCurrentTeam();

@@ -1,15 +1,15 @@
 # Overlap
 
-App web privada para a equipa técnica de uma equipa de futebol de formação (Sub-11, dois treinadores). Pensada para o **telemóvel, no campo, com pouca paciência**: cada ecrã tem de se perceber em dois segundos e usar-se com uma mão.
+App web para treinadores de futebol de formação: biblioteca de exercícios e planeamento de treinos. Pensada para o **telemóvel, no campo, com pouca paciência**: cada ecrã tem de se perceber em dois segundos e usar-se com uma mão.
 
-Plantel e observações, jogos e análise pós-jogo, biblioteca de exercícios com o campo desenhado, planeamento de treinos com barra de tempo. Modo claro e modo escuro.
+Biblioteca de exercícios com o campo desenhado e planeamento de treinos com barra de tempo. Modo claro e modo escuro.
 
-> Os screenshots usam dados inventados. A app real tem dados de menores e o repositório é privado.
+> Os screenshots usam dados inventados e são anteriores à limpeza de 2026-12-16 (o plantel e os jogos já não existem).
 
-| Treino e plantel                                                                                                              | Jogos                                                                                        | Exercício (campo)                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| <img src="docs/screenshots/treino-plantel-light.png" width="240" alt="Plano de treino com barra de tempo e lista do plantel"> | <img src="docs/screenshots/jogos-light.png" width="240" alt="Lista de jogos com resultados"> | <img src="docs/screenshots/exercicio-light.png" width="240" alt="Desenho de um exercício num meio campo"> |
-| <img src="docs/screenshots/treino-plantel-dark.png" width="240" alt="O mesmo em modo escuro">                                 | <img src="docs/screenshots/jogos-dark.png" width="240" alt="Jogos em modo escuro">           | <img src="docs/screenshots/exercicio-dark.png" width="240" alt="Exercício em modo escuro">                |
+| Treino                                                                                                       | Exercício (campo)                                                                                         |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| <img src="docs/screenshots/treino-plantel-light.png" width="240" alt="Plano de treino com barra de tempo"> | <img src="docs/screenshots/exercicio-light.png" width="240" alt="Desenho de um exercício num meio campo"> |
+| <img src="docs/screenshots/treino-plantel-dark.png" width="240" alt="O mesmo em modo escuro">              | <img src="docs/screenshots/exercicio-dark.png" width="240" alt="Exercício em modo escuro">                |
 
 ## O que tem de interessante
 

@@ -4,13 +4,7 @@ import { uuid } from "@/lib/schema-helpers";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTeam } from "@/lib/team";
 import type { TimedItem } from "./minutes";
-import type {
-  ItemExercise,
-  SessionItemView,
-  SessionListItem,
-  SessionObservationItem,
-  SessionRow,
-} from "./types";
+import type { ItemExercise, SessionItemView, SessionListItem, SessionRow } from "./types";
 
 // Leituras dos treinos. Ler cookies ⇒ chamar só dentro de um <Suspense>.
 
@@ -132,55 +126,6 @@ export async function getSession(
       exercise: (r.exercise_id && exercises.get(r.exercise_id)) || null,
     })),
   };
-}
-
-/** Observações ligadas a um treino, com o nome do jogador e do autor. */
-export async function listSessionObservations(
-  sessionId: string,
-): Promise<SessionObservationItem[]> {
-  const team = await getCurrentTeam();
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("player_observations")
-    .select("id, body, author_id, player_id")
-    .eq("team_id", team.id)
-    .eq("training_session_id", sessionId)
-    .order("created_at", { ascending: true });
-  if (error) throw new Error(`listSessionObservations: ${error.message}`);
-  const rows = (data ?? []) as {
-    id: string;
-    body: string;
-    author_id: string | null;
-    player_id: string;
-  }[];
-  if (rows.length === 0) return [];
-
-  const playerIds = [...new Set(rows.map((r) => r.player_id))];
-  const [players, members] = await Promise.all([
-    supabase.from("players").select("id, name").eq("team_id", team.id).in("id", playerIds),
-    supabase.from("team_members").select("user_id, display_name").eq("team_id", team.id),
-  ]);
-  if (players.error) throw new Error(`listSessionObservations/players: ${players.error.message}`);
-  if (members.error) throw new Error(`listSessionObservations/members: ${members.error.message}`);
-
-  const playerNames = new Map(
-    ((players.data ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]),
-  );
-  const authorNames = new Map(
-    ((members.data ?? []) as { user_id: string; display_name: string }[]).map((m) => [
-      m.user_id,
-      m.display_name,
-    ]),
-  );
-
-  return rows.map((r) => ({
-    id: r.id,
-    body: r.body,
-    authorName: (r.author_id && authorNames.get(r.author_id)) || "Ex-membro",
-    playerId: r.player_id,
-    playerName: playerNames.get(r.player_id) ?? "Jogador",
-  }));
 }
 
 /** Para o Início: o próximo treino planeado (hoje conta). */

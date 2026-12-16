@@ -92,14 +92,14 @@ A largura semi-condensada nos títulos dá um ar de desporto sem cair no cartaz.
 - **Sombras:** só em sheets, menus e toasts. Listas e páginas não têm sombra.
 - **Listas agrupadas em vez de cartões:** linhas dentro de um único contentor com borda e divisórias, como as Definições do iOS. Nada de grelhas de cartões soltos.
 - **Ícones:** Lucide, 20 px, traço 1.75. Nunca emojis como ícones.
-- **Navegação:** Início `House`, Plantel `Users`, Jogos `BallIcon` (bola feita à mão em `components/icons`, o Lucide não tem), Exercícios `TrafficCone`, Treinos `Timer`. O separador ativo leva uma pílula `secondary` atrás do ícone.
-- **Símbolo overlap:** `OverlapMark` (dois círculos que se cruzam). Só na barra lateral, no título do Início e nos estados vazios. O número da camisola gigante só aparece como marca de água na ficha do jogador.
+- **Navegação:** Início `House`, Exercícios `TrafficCone`, Treinos `Timer`. O separador ativo leva uma pílula `secondary` atrás do ícone.
+- **Símbolo overlap:** `OverlapMark` (dois círculos que se cruzam). Só na barra lateral, no título do Início e nos estados vazios.
 - **Alvos de toque:** pelo menos 44 × 44 px. A ação principal fica ao alcance do polegar (em baixo).
 - **Movimento:** só em resposta a ações (abrir um sheet, confirmar). Sem animações de entrada.
 
 ## Navegação e páginas
 
-**Mobile (< 1024 px):** barra inferior fixa com 5 separadores: Início, Plantel, Jogos, Exercícios, Treinos. O separador ativo fica em `navy`, os outros em `muted`. Respeita a safe area do iOS.
+**Mobile (< 1024 px):** barra inferior fixa com 3 separadores: Início, Exercícios, Treinos. O separador ativo fica em `navy`, os outros em `muted`. Respeita a safe area do iOS.
 
 **Desktop (≥ 1024 px):** barra lateral de 240 px em `navy-deep`. O conteúdo tem no máximo 720 px nas listas e 960 px nas vistas de detalhe.
 
@@ -108,10 +108,6 @@ A largura semi-condensada nos títulos dá um ar de desporto sem cair no cartaz.
 ```
 /login
 /                       Início
-/plantel                lista
-/plantel/[id]           ficha + cronologia
-/jogos                  Próximos | Realizados
-/jogos/[id]             resultado + análise + observações
 /exercicios             pesquisa + etiquetas
 /exercicios/[id]        vista de leitura (campo)
 /treinos                Próximos | Histórico
@@ -128,38 +124,9 @@ A largura semi-condensada nos títulos dá um ar de desporto sem cair no cartaz.
 │ ▌Qua 5 nov, 19:15   45/60 min │  ← ▌ = marcador gold
 │ ████▌██████▌█████▌███         │  ← barra de tempo
 │                               │
-│ Próximo jogo                  │
-│  Sáb 8 nov, FC Infesta (fora) │
-│ Último resultado              │
-│  [V] Candal 3–1 Leça Balio    │
-│                               │
-│ [ Observação ][Treino ][ Jogo]│  ← 3 ações rápidas
+│ [   Treino   ][ Exercícios  ] │  ← 2 atalhos
 ├───────────────────────────────┤
-│ Início Plantel Jogos Exerc. Tr│
-└───────────────────────────────┘
-```
-
-### Ficha do jogador
-
-```
-┌───────────────────────────────┐
-│ ‹ Plantel                  ⋯  │
-│ (7)  Tomás R.                 │  ← avatar: foto ou número
-│      Extremo, médio. Direito  │
-│                               │
-│ Foco atual                    │
-│ Receber de costas e rodar  ✎  │
-│                               │
-│ Observações                   │
-│ ┌───────────────────────────┐ │
-│ │ 3 nov, Tiago, no treino   │ │
-│ │ Boa intensidade no 1x1... │ │
-│ ├───────────────────────────┤ │
-│ │ 1 nov, João, vs Leça      │ │
-│ │ Pressão alta muito boa... │ │
-│ └───────────────────────────┘ │
-│                               │
-│ [   Adicionar observação    ] │  ← fixo em baixo
+│  Início   Exercícios  Treinos │
 └───────────────────────────────┘
 ```
 
@@ -194,20 +161,17 @@ Ficam em `src/components` e são feitos por cima do shadcn/ui.
 | `PageHeader` | Título, botão de voltar, ação à direita |
 | `GroupedList` / `ListRow` | Linhas agrupadas: título, metadados, chevron, slot à direita |
 | `ResponsiveSheet` | Gaveta (Drawer do shadcn) no mobile, diálogo no desktop |
-| `Chip` / `ChipGroup` | Etiquetas e posições (seleção múltipla) |
-| `Segmented` | Escolha curta: casa/fora, pé dominante |
+| `Chip` / `ChipGroup` | Etiquetas (seleção múltipla) |
+| `Segmented` | Escolha curta: Próximos/Histórico, ferramentas do editor |
 | `MinutesStepper` | Minutos com −5 / +5 |
 | `TimeBar` | Barra de tempo do treino (o elemento memorável) |
-| `ResultBadge` | V / E / D com a cor do resultado |
-| `PlayerAvatar` | Foto (URL assinado) ou número da camisola em navy |
-| `QuickObservation` | Sheet de observação rápida (escolher jogador → texto → guardar) |
 | `EmptyState` | Uma frase sobre o que fazer + um botão |
 
 ## Texto da interface
 
 - PT-PT, frases curtas, maiúscula só no início.
-- Botões dizem o que acontece: "Guardar", "Adicionar observação", "Marcar como realizado". O toast repete o verbo: "Observação guardada".
-- Os estados vazios dizem o que fazer, por exemplo: "Ainda não há jogos. Adiciona o calendário da época."
+- Botões dizem o que acontece: "Guardar", "Adicionar exercício", "Marcar como realizado". O toast repete o verbo: "Exercício guardado".
+- Os estados vazios dizem o que fazer, por exemplo: "Ainda não há treinos planeados. Planeia o próximo em Treinos."
 - Os erros dizem o que correu mal e como resolver, sem pedir desculpa.
 
 ## Proibido (os sinais de "feito por IA")

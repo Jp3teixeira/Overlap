@@ -48,11 +48,3 @@ export type SessionItemView = {
   custom_title: string | null;
   exercise: ItemExercise | null;
 };
-
-export type SessionObservationItem = {
-  id: string;
-  body: string;
-  authorName: string;
-  playerId: string;
-  playerName: string;
-};
