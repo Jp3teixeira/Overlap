@@ -43,7 +43,7 @@ export function TimeBar({ items, targetMin, showLabel = true, className }: TimeB
         <span
           className={cn(
             "shrink-0 text-[13px] font-medium tabular-nums",
-            overBy ? "text-destructive" : "text-muted-foreground",
+            overBy ? "text-warning" : "text-muted-foreground",
           )}
         >
           {label}

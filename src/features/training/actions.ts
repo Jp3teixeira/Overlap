@@ -122,7 +122,7 @@ export async function duplicateSession(input: {
 
   const { data: items, error: itemsReadError } = await supabase
     .from("training_session_exercises")
-    .select("exercise_id, custom_title, position, duration_min, notes")
+    .select("exercise_id, custom_title, position, duration_min, notes, block")
     .eq("session_id", parsed.data.source_id)
     .eq("team_id", team.id);
   if (itemsReadError) {
@@ -181,7 +181,7 @@ export async function addSessionItem(
   return ok({ id: (data as { id: string }).id });
 }
 
-/** Minutos e nota de um item. O formulário envia sempre os dois. */
+/** Minutos, nota e parte de um item. O formulário envia sempre os três. */
 export async function updateSessionItem(
   itemId: string,
   input: SessionItemUpdateInput,
@@ -213,6 +213,7 @@ export async function removeSessionItem(itemId: string): Promise<ActionResult> {
 export async function reorderItems(input: {
   session_id: string;
   item_ids: string[];
+  moved?: { id: string; block: string };
 }): Promise<ActionResult> {
   const parsed = reorderSchema.safeParse(input);
   if (!parsed.success) return fail("Ordem inválida.");
@@ -221,6 +222,15 @@ export async function reorderItems(input: {
   if (!team.canEdit) return fail(NO_PERMISSION);
 
   const supabase = await createClient();
+  if (parsed.data.moved) {
+    const { error: moveError } = await supabase
+      .from("training_session_exercises")
+      .update({ block: parsed.data.moved.block })
+      .eq("id", parsed.data.moved.id)
+      .eq("team_id", team.id)
+      .eq("session_id", parsed.data.session_id);
+    if (moveError) return dbFail("reorderItems/block", moveError);
+  }
   const { error } = await supabase.rpc("reorder_session_items", {
     p_session_id: parsed.data.session_id,
     p_item_ids: parsed.data.item_ids,
@@ -229,6 +239,33 @@ export async function reorderItems(input: {
 
   refresh();
   return ok();
+}
+
+/**
+ * Liga ou desliga o link só de leitura do treino. Ligar gera um token novo
+ * (desligar e voltar a ligar invalida o link antigo).
+ */
+export async function setSessionShare(
+  id: string,
+  enabled: boolean,
+): Promise<ActionResult<{ token: string | null }>> {
+  if (!uuid.safeParse(id).success) return fail("Treino inválido.");
+  const team = await getCurrentTeam();
+  if (!team.canEdit) return fail(NO_PERMISSION);
+
+  const token = enabled ? crypto.randomUUID() : null;
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("training_sessions")
+    .update({ share_token: token })
+    .eq("id", id)
+    .eq("team_id", team.id)
+    .select("id")
+    .single();
+  if (error) return dbFail("setSessionShare", error);
+
+  refresh();
+  return ok({ token });
 }
 
 async function updateRow(

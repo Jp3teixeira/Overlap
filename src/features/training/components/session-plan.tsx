@@ -1,30 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, MessageSquareText, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/empty-state";
-import { MinutesStepper } from "@/components/minutes-stepper";
 import { SectionTitle } from "@/components/page-header";
 import { TimeBar } from "@/components/time-bar";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/input";
 import { ExerciseThumb } from "@/features/exercises/components/exercise-thumb";
 import { formationLabel } from "@/features/exercises/diagram";
 import { TAG_LABEL } from "@/features/exercises/labels";
 import type { ExerciseListItem } from "@/features/exercises/types";
 import { runAction } from "@/lib/run-action";
+import { cn } from "@/lib/utils";
 import { removeSessionItem, reorderItems, updateSessionItem } from "../actions";
+import { groupByBlock, moveItem, setItemBlock } from "../blocks";
+import { BLOCK_LABEL, type SessionBlock } from "../labels";
 import { mergeMaterial, targetNote } from "../minutes";
 import type { SessionItemView } from "../types";
 import { AddItemSheet } from "./add-item-sheet";
-
-const SAVE_DELAY_MS = 500;
+import { ItemSheet, type ItemPatch } from "./item-sheet";
 
 /**
- * O plano do treino: barra de tempo, exercícios numerados (minutos ±5, subir/descer, nota, tirar)
- * e o material que sai deles. Os minutos mudam logo no ecrã e gravam passado meio segundo.
+ * O plano do treino, como um mapa: barra de tempo, as 3 partes com os seus exercícios
+ * e o material. Cada linha mostra só o que interessa para ler o treino; tocar abre a
+ * folha do item (minutos, parte, nota, ordem). As mudanças aparecem logo e gravam a seguir.
  */
 export function SessionPlan({
   sessionId,
@@ -36,7 +37,8 @@ export function SessionPlan({
   sessionId: string;
   items: SessionItemView[];
   targetMin: number | null;
-  library: ExerciseListItem[];
+  /** A biblioteca chega depois da página (só é precisa ao abrir "Adicionar"). */
+  library: Promise<ExerciseListItem[]>;
   canEdit: boolean;
 }) {
   const [local, setLocal] = useState(items);
@@ -45,23 +47,18 @@ export function SessionPlan({
     setPrev(items);
     setLocal(items);
   }
-  const latest = useRef(local);
-  useEffect(() => {
-    latest.current = local;
-  }, [local]);
 
-  const [adding, setAdding] = useState(false);
-  const [noteFor, setNoteFor] = useState<string | null>(null);
-  const [noteText, setNoteText] = useState("");
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const [addingTo, setAddingTo] = useState<SessionBlock | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = local.find((i) => i.id === editingId) ?? null;
 
-  async function save(id: string, patch: { duration_min?: number; notes?: string | null }) {
-    const item = latest.current.find((i) => i.id === id);
-    if (!item) return;
+  async function persistOrder(next: SessionItemView[], moved?: SessionItemView) {
+    setLocal(next);
     const result = await runAction(() =>
-      updateSessionItem(id, {
-        duration_min: patch.duration_min ?? item.duration_min,
-        notes: (patch.notes === undefined ? item.notes : patch.notes) ?? "",
+      reorderItems({
+        session_id: sessionId,
+        item_ids: next.map((i) => i.id),
+        moved: moved ? { id: moved.id, block: moved.block } : undefined,
       }),
     );
     if (!result.ok) {
@@ -70,31 +67,42 @@ export function SessionPlan({
     }
   }
 
-  function changeMinutes(id: string, minutes: number) {
-    setLocal((cur) => cur.map((i) => (i.id === id ? { ...i, duration_min: minutes } : i)));
-    clearTimeout(timers.current.get(id));
-    timers.current.set(
-      id,
-      setTimeout(() => void save(id, { duration_min: minutes }), SAVE_DELAY_MS),
-    );
+  function move(id: string, dir: -1 | 1) {
+    const next = moveItem(local, id, dir);
+    if (!next) return;
+    const before = local.find((i) => i.id === id);
+    const after = next.find((i) => i.id === id);
+    void persistOrder(next, before && after && before.block !== after.block ? after : undefined);
   }
 
-  async function move(index: number, dir: -1 | 1) {
-    const target = index + dir;
-    if (target < 0 || target >= local.length) return;
-    const next = [...local];
-    [next[index], next[target]] = [next[target], next[index]];
+  async function save(item: SessionItemView, patch: ItemPatch) {
+    const blockChanged = patch.block !== item.block;
+    const base = blockChanged ? setItemBlock(local, item.id, patch.block) : local;
+    const next = base.map((i) =>
+      i.id === item.id ? { ...i, duration_min: patch.duration_min, notes: patch.notes } : i,
+    );
     setLocal(next);
+    setEditingId(null);
     const result = await runAction(() =>
-      reorderItems({ session_id: sessionId, item_ids: next.map((i) => i.id) }),
+      updateSessionItem(item.id, {
+        duration_min: patch.duration_min,
+        notes: patch.notes ?? "",
+        block: patch.block,
+      }),
     );
     if (!result.ok) {
       toast.error(result.error);
       setLocal(items);
+      return;
+    }
+    if (blockChanged) {
+      // A posição dentro da parte nova também conta: grava a ordem completa.
+      await persistOrder(next);
     }
   }
 
   async function remove(item: SessionItemView) {
+    setEditingId(null);
     setLocal((cur) => cur.filter((i) => i.id !== item.id));
     const result = await runAction(() => removeSessionItem(item.id));
     if (!result.ok) {
@@ -105,58 +113,38 @@ export function SessionPlan({
     toast.success("Tirado do treino");
   }
 
-  function openNote(item: SessionItemView) {
-    setNoteFor(item.id);
-    setNoteText(item.notes ?? "");
-  }
-
-  async function saveNote(id: string) {
-    const text = noteText.trim();
-    setLocal((cur) => cur.map((i) => (i.id === id ? { ...i, notes: text || null } : i)));
-    setNoteFor(null);
-    await save(id, { notes: text || null });
-  }
-
   const material = mergeMaterial(local.map((i) => i.exercise?.equipment));
   const total = local.reduce((sum, i) => sum + i.duration_min, 0);
   const note = targetNote(total, targetMin);
+  const blocks = groupByBlock(local);
+  const numberOf = new Map(blocks.flatMap((b) => b.items).map((i, n) => [i.id, n + 1]));
 
   return (
     <>
-      <section className="mb-8">
+      <section className="mb-8" aria-labelledby="plan-title">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <SectionTitle>Plano</SectionTitle>
-          {canEdit && (
-            <Button variant="outline" size="sm" className="-mt-2" onClick={() => setAdding(true)}>
+          <SectionTitle>
+            <span id="plan-title">Plano</span>
+          </SectionTitle>
+          {canEdit && local.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="-mt-2"
+              onClick={() => setAddingTo("fundamental")}
+            >
               <Plus />
               Exercício
             </Button>
           )}
         </div>
 
-        {local.length > 0 && (
-          <div className="border-border bg-card mb-3 rounded-lg border px-4 py-3">
-            <TimeBar items={local} targetMin={targetMin} />
-            {note && (
-              <p
-                className={
-                  total > (targetMin ?? Infinity)
-                    ? "text-destructive mt-1.5 text-[13px] font-medium"
-                    : "text-muted-foreground mt-1.5 text-[13px]"
-                }
-              >
-                {note}
-              </p>
-            )}
-          </div>
-        )}
-
         {local.length === 0 ? (
           <EmptyState
-            message="Ainda sem exercícios. Junta o primeiro da biblioteca: um toque e já entra com os minutos sugeridos."
+            message="Ainda sem exercícios. Junta-os da biblioteca e arruma-os por partes: inicial, fundamental e final."
             action={
               canEdit && (
-                <Button onClick={() => setAdding(true)}>
+                <Button onClick={() => setAddingTo("inicial")}>
                   <Plus />
                   Adicionar exercício
                 </Button>
@@ -164,138 +152,64 @@ export function SessionPlan({
             }
           />
         ) : (
-          <ol className="divide-border border-border bg-card divide-y overflow-hidden rounded-lg border">
-            {local.map((item, index) => {
-              const ex = item.exercise;
-              const title = ex?.name ?? item.custom_title ?? "Item";
-              const meta = ex
-                ? [
-                    formationLabel(ex.diagram),
-                    ex.tags
-                      .slice(0, 2)
-                      .map((t) => TAG_LABEL[t])
-                      .join(", "),
-                    ex.is_archived ? "Arquivado" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")
-                : "Item livre";
-              return (
-                <li
-                  key={item.id}
-                  className="border-l-4 px-3 py-3"
-                  style={{ borderLeftColor: `var(--time-${(index % 4) + 1})` }}
+          <>
+            <div className="border-border bg-card mb-4 rounded-lg border px-4 py-3">
+              <TimeBar items={local} targetMin={targetMin} />
+              {note && (
+                <p
+                  className={cn(
+                    "mt-1.5 text-[13px]",
+                    total > (targetMin ?? Infinity)
+                      ? "text-warning font-medium"
+                      : "text-muted-foreground",
+                  )}
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="text-muted-foreground w-4 shrink-0 text-center text-[13px] font-semibold tabular-nums">
-                      {index + 1}
-                    </span>
-                    <ExerciseThumb diagram={ex?.diagram ?? null} />
-                    <div className="min-w-0 flex-1">
-                      {ex ? (
-                        <Link
-                          href={`/exercicios/${ex.id}?treino=${sessionId}`}
-                          className="text-primary block truncate text-base leading-[22px] font-medium"
-                        >
-                          {title}
-                        </Link>
-                      ) : (
-                        <span className="block truncate text-base leading-[22px] font-medium">
-                          {title}
-                        </span>
-                      )}
-                      <span className="text-muted-foreground mt-0.5 block truncate text-[13px] leading-[18px]">
-                        {meta}
+                  {note}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-5">
+              {blocks.map(({ block, items: blockItems, minutes }) => {
+                if (blockItems.length === 0 && !canEdit) return null;
+                return (
+                  <section key={block} aria-label={BLOCK_LABEL[block]}>
+                    <h3 className="mb-1.5 flex items-baseline justify-between px-1">
+                      <span className="text-[15px] font-semibold">{BLOCK_LABEL[block]}</span>
+                      <span className="text-muted-foreground text-[13px] tabular-nums">
+                        {minutes > 0 ? `${minutes} min` : ""}
                       </span>
-                    </div>
-                    {!canEdit && (
-                      <span className="shrink-0 text-[15px] font-semibold tabular-nums">
-                        {item.duration_min}′
-                      </span>
+                    </h3>
+                    {blockItems.length === 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setAddingTo(block)}
+                        className="border-border text-muted-foreground active:bg-muted focus-visible:ring-ring flex min-h-12 w-full items-center gap-2 rounded-lg border border-dashed px-4 text-[15px] outline-none focus-visible:ring-2"
+                      >
+                        <Plus className="size-4" aria-hidden />
+                        Juntar à {BLOCK_LABEL[block].toLowerCase()}
+                      </button>
+                    ) : (
+                      <ol className="divide-border border-border bg-card divide-y overflow-hidden rounded-lg border">
+                        {blockItems.map((item) => {
+                          return (
+                            <PlanRow
+                              key={item.id}
+                              item={item}
+                              number={numberOf.get(item.id) ?? 0}
+                              sessionId={sessionId}
+                              canEdit={canEdit}
+                              onOpen={() => setEditingId(item.id)}
+                            />
+                          );
+                        })}
+                      </ol>
                     )}
-                  </div>
-
-                  {canEdit && (
-                    <div className="mt-2 flex items-center justify-between gap-2 pl-7">
-                      <MinutesStepper
-                        label={`Minutos de ${title}`}
-                        value={item.duration_min}
-                        onChange={(m) => changeMinutes(item.id, m)}
-                      />
-                      <div className="flex items-center">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-10"
-                          aria-label={`Subir ${title}`}
-                          disabled={index === 0}
-                          onClick={() => move(index, -1)}
-                        >
-                          <ArrowUp />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-10"
-                          aria-label={`Descer ${title}`}
-                          disabled={index === local.length - 1}
-                          onClick={() => move(index, 1)}
-                        >
-                          <ArrowDown />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-10"
-                          aria-label={`Nota em ${title}`}
-                          onClick={() => openNote(item)}
-                        >
-                          <MessageSquareText />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-destructive size-10"
-                          aria-label={`Tirar ${title} do treino`}
-                          onClick={() => remove(item)}
-                        >
-                          <Trash2 />
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-
-                  {noteFor === item.id ? (
-                    <div className="mt-2 flex flex-col gap-2 pl-7">
-                      <Textarea
-                        autoFocus
-                        value={noteText}
-                        onChange={(e) => setNoteText(e.target.value)}
-                        placeholder="Nota para este treino (adaptações, o que pedir…)"
-                        maxLength={500}
-                        className="min-h-20"
-                        aria-label={`Nota em ${title}`}
-                      />
-                      <div className="flex gap-2">
-                        <Button size="sm" onClick={() => saveNote(item.id)}>
-                          Guardar nota
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => setNoteFor(null)}>
-                          Cancelar
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    item.notes && (
-                      <p className="text-muted-foreground mt-2 pl-7 text-[15px] leading-[22px] whitespace-pre-wrap">
-                        {item.notes}
-                      </p>
-                    )
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                  </section>
+                );
+              })}
+            </div>
+          </>
         )}
       </section>
 
@@ -316,13 +230,103 @@ export function SessionPlan({
       )}
 
       {canEdit && (
-        <AddItemSheet
-          open={adding}
-          onOpenChange={setAdding}
-          sessionId={sessionId}
-          library={library}
-        />
+        <>
+          <AddItemSheet
+            open={addingTo !== null}
+            onOpenChange={(open) => !open && setAddingTo(null)}
+            sessionId={sessionId}
+            library={library}
+            initialBlock={addingTo ?? "fundamental"}
+          />
+          <ItemSheet
+            item={editing}
+            sessionId={sessionId}
+            canMoveUp={!!editing && moveItem(local, editing.id, -1) !== null}
+            canMoveDown={!!editing && moveItem(local, editing.id, 1) !== null}
+            onClose={() => setEditingId(null)}
+            onSave={save}
+            onMove={move}
+            onRemove={remove}
+          />
+        </>
       )}
     </>
+  );
+}
+
+function PlanRow({
+  item,
+  number,
+  sessionId,
+  canEdit,
+  onOpen,
+}: {
+  item: SessionItemView;
+  number: number;
+  sessionId: string;
+  canEdit: boolean;
+  onOpen: () => void;
+}) {
+  const ex = item.exercise;
+  const title = ex?.name ?? item.custom_title ?? "Item";
+  const meta = ex
+    ? [
+        formationLabel(ex.diagram),
+        ex.tags
+          .slice(0, 2)
+          .map((t) => TAG_LABEL[t])
+          .join(", "),
+        ex.is_archived ? "Arquivado" : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "Item livre";
+
+  const body = (
+    <>
+      <span className="text-muted-foreground w-5 shrink-0 text-center text-[13px] font-semibold tabular-nums">
+        {number}
+      </span>
+      <ExerciseThumb diagram={ex?.diagram ?? null} size="md" />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 text-base leading-[21px] font-medium">{title}</span>
+        <span className="text-muted-foreground mt-0.5 block truncate text-[13px] leading-[18px]">
+          {meta}
+        </span>
+        {item.notes && (
+          <span className="text-foreground/80 mt-1 line-clamp-2 text-[13px] leading-[18px]">
+            {item.notes}
+          </span>
+        )}
+      </span>
+      <span className="flex shrink-0 items-center gap-1">
+        <span className="text-[17px] font-semibold tabular-nums">{item.duration_min}′</span>
+        <ChevronRight aria-hidden className="text-muted-foreground size-4" />
+      </span>
+    </>
+  );
+
+  const rowClass =
+    "active:bg-muted focus-visible:bg-muted flex min-h-[84px] w-full items-center gap-3 px-3 py-2.5 text-left outline-none";
+
+  return (
+    <li>
+      {canEdit ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          className={rowClass}
+          aria-label={`${number}. ${title}, ${item.duration_min} minutos. Editar`}
+        >
+          {body}
+        </button>
+      ) : ex ? (
+        <Link href={`/exercicios/${ex.id}?treino=${sessionId}`} className={rowClass}>
+          {body}
+        </Link>
+      ) : (
+        <div className={rowClass}>{body}</div>
+      )}
+    </li>
   );
 }

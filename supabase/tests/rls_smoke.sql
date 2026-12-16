@@ -2,7 +2,7 @@
 -- Overlap — teste rápido de segurança (RLS)
 -- Correr no SQL Editor do Supabase DEPOIS do bootstrap (equipa + membros criados).
 -- Tudo corre dentro de uma transação com ROLLBACK: não deixa dados nenhuns.
--- Resultado esperado: 3 mensagens "PASS" e nenhum "FAIL".
+-- Resultado esperado: 4 mensagens "PASS" e nenhum "FAIL".
 -- Correr sempre que mexeres em políticas ou criares tabelas novas.
 -- =============================================================================
 begin;
@@ -64,6 +64,28 @@ begin
     raise exception 'FAIL C: treinador não vê o plano do treino';
   end if;
   raise notice 'PASS C: treinador lê e escreve exercícios e treinos';
+end $$;
+reset role;
+
+-- D) Partilha por link (0006): quem tem o token lê só aquele plano; sem token, nada
+select set_config('test.share_token', gen_random_uuid()::text, true);
+update public.training_sessions set share_token = current_setting('test.share_token')::uuid
+where id = (select id from public.training_sessions
+            where team_id = current_setting('test.team_id')::uuid order by created_at desc limit 1);
+set local role anon;
+do $$ begin
+  if public.get_shared_session(current_setting('test.share_token')::uuid) is null then
+    raise exception 'FAIL D: o link partilhado não devolve o treino';
+  end if;
+  if public.get_shared_session(gen_random_uuid()) is not null then
+    raise exception 'FAIL D: um token qualquer devolveu um treino';
+  end if;
+  begin
+    perform 1 from public.training_sessions limit 1;
+    raise exception 'FAIL D: anónimo leu a tabela de treinos';
+  exception when insufficient_privilege then null;
+  end;
+  raise notice 'PASS D: link partilhado só abre aquele treino';
 end $$;
 reset role;
 

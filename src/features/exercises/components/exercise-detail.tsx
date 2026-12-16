@@ -89,7 +89,7 @@ export function ExerciseDetail({
       <div className="mb-2 flex items-center justify-between">
         <Link
           href={back.href}
-          className="text-primary -ml-1.5 inline-flex h-9 items-center gap-0.5 rounded-md pr-2 text-[15px] font-medium"
+          className="text-primary hit-44 -ml-1.5 inline-flex h-9 items-center gap-0.5 rounded-md pr-2 text-[15px] font-medium"
         >
           <ChevronLeft className="size-5" strokeWidth={2} />
           {back.label}
@@ -140,9 +140,7 @@ export function ExerciseDetail({
           {SECTIONS.map(({ key, label }) =>
             exercise[key]?.trim() ? (
               <section key={key}>
-                <h2 className="text-muted-foreground mb-1 text-[13px] font-semibold tracking-wide uppercase">
-                  {label}
-                </h2>
+                <h2 className="text-muted-foreground mb-1 text-sm font-semibold">{label}</h2>
                 <p className="text-[17px] leading-[25px] whitespace-pre-wrap">{exercise[key]}</p>
               </section>
             ) : null,
@@ -172,9 +170,7 @@ export function ExerciseDetail({
 
       {exercise.diagram && photo && (
         <section className="mt-6">
-          <h2 className="text-muted-foreground mb-1.5 text-[13px] font-semibold tracking-wide uppercase">
-            Foto
-          </h2>
+          <h2 className="text-muted-foreground mb-1.5 text-sm font-semibold">Foto</h2>
           {photo}
         </section>
       )}

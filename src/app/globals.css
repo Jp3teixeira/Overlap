@@ -1,73 +1,76 @@
 @import "tailwindcss";
 
 /* Tokens do Overlap — ver docs/DESIGN.md. Nomes compatíveis com o shadcn/ui. */
+/* Tokens do Overlap — ver docs/DESIGN.md. Nomes compatíveis com o shadcn/ui.
+   Paleta própria (não é a de nenhum clube): teal profundo na estrutura, âmbar só para marcar,
+   neutros ligeiramente frios. Texto e controlos passam AA (4,5:1 texto, 3:1 contornos de campos). */
 :root {
-  --background: #f3f5f8;
-  --foreground: #0e1b33;
+  --background: #f4f6f6;
+  --foreground: #10201f;
   --card: #ffffff;
-  --card-foreground: #0e1b33;
+  --card-foreground: #10201f;
   --popover: #ffffff;
-  --popover-foreground: #0e1b33;
-  --primary: #12306b;
+  --popover-foreground: #10201f;
+  --primary: #0d5c63;
+  --primary-strong: #08464c;
   --primary-foreground: #ffffff;
-  --secondary: #e8edf5;
-  --secondary-foreground: #12306b;
-  --muted: #eef1f5;
-  --muted-foreground: #5b6780;
-  --accent: #e8edf5;
-  --accent-foreground: #12306b;
-  --destructive: #b33a3a;
-  --border: #dde2ea;
-  --input: #dde2ea;
-  --ring: #12306b;
-  --radius: 0.625rem;
+  --secondary: #e2efef;
+  --secondary-foreground: #0a4a50;
+  --muted: #ebf0f0;
+  --muted-foreground: #53625f;
+  --accent: #e2efef;
+  --accent-foreground: #0a4a50;
+  --destructive: #b42318;
+  --success: #157347;
+  --warning: #8a5300;
+  --border: #d8e0df;
+  --input: #8c9c9a;
+  --ring: #0d5c63;
+  --scrim: #071f22;
+  --radius: 0.75rem;
 
-  --navy-deep: #0a1d45;
-  --sidebar: #0a1d45;
-  --sidebar-foreground: #e7ecf5;
-  --marker: #e2b33a;
-  --result-win: #1e7a4a;
-  --result-draw: #6b7280;
-  --result-loss: #b33a3a;
-  --time-1: #0a1d45;
-  --time-2: #2f5596;
-  --time-3: #7e9ccb;
-  --time-4: #b5c6e3;
+  --sidebar: #0a2f33;
+  --sidebar-foreground: #e2eeee;
+  --marker: #e9a529;
+  --time-1: #0a3f44;
+  --time-2: #1b7a80;
+  --time-3: #5fb3b5;
+  --time-4: #a9dadb;
 }
 
-/* Modo escuro "soft": azul-noite suave, sem preto puro nem branco puro. */
+/* Modo escuro: verde-azulado muito escuro, sem preto puro nem branco puro. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #0f1626;
-  --foreground: #e4e9f3;
-  --card: #172034;
-  --card-foreground: #e4e9f3;
-  --popover: #1b263d;
-  --popover-foreground: #e4e9f3;
-  --primary: #7aa0ec;
-  --primary-foreground: #0b1226;
-  --secondary: #223152;
-  --secondary-foreground: #bccdf0;
-  --muted: #1c2740;
-  --muted-foreground: #98a5bf;
-  --accent: #223152;
-  --accent-foreground: #bccdf0;
-  --destructive: #dc5b5f;
-  --border: #29354f;
-  --input: #324060;
-  --ring: #7aa0ec;
+  --background: #0c1516;
+  --foreground: #e2eceb;
+  --card: #132021;
+  --card-foreground: #e2eceb;
+  --popover: #182829;
+  --popover-foreground: #e2eceb;
+  --primary: #5cc3c6;
+  --primary-strong: #82d4d6;
+  --primary-foreground: #052124;
+  --secondary: #1a3233;
+  --secondary-foreground: #b8e2e2;
+  --muted: #162627;
+  --muted-foreground: #96aaa8;
+  --accent: #1a3233;
+  --accent-foreground: #b8e2e2;
+  --destructive: #f07067;
+  --success: #4cc38a;
+  --warning: #f0b440;
+  --border: #243839;
+  --input: #5d7472;
+  --ring: #5cc3c6;
+  --scrim: #000000;
 
-  --navy-deep: #0b1220;
-  --sidebar: #0b1220;
-  --sidebar-foreground: #e4e9f3;
-  --marker: #e2b33a;
-  --result-win: #1f8a5a;
-  --result-draw: #6f7889;
-  --result-loss: #c4474b;
-  --time-1: #d2defa;
-  --time-2: #9db9ee;
-  --time-3: #6a8fd8;
-  --time-4: #3f63b0;
+  --sidebar: #091213;
+  --sidebar-foreground: #e2eceb;
+  --marker: #f0b440;
+  --time-1: #cdeeee;
+  --time-2: #8ed3d4;
+  --time-3: #4ba6a9;
+  --time-4: #2a6e71;
 }
 
 @theme inline {
@@ -89,13 +92,13 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-navy-deep: var(--navy-deep);
+  --color-primary-strong: var(--primary-strong);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-scrim: var(--scrim);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-marker: var(--marker);
-  --color-result-win: var(--result-win);
-  --color-result-draw: var(--result-draw);
-  --color-result-loss: var(--result-loss);
 
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
@@ -103,6 +106,20 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 6px);
+}
+
+/* Alvo de toque mínimo de 44×44 px sem mudar o tamanho visível (WCAG 2.5.5 / HIG). */
+@utility hit-44 {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
 }
 
 @layer base {

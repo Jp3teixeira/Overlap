@@ -15,7 +15,7 @@ function DrawerContent({
 }: React.ComponentProps<typeof DrawerPrimitive.Content>) {
   return (
     <DrawerPrimitive.Portal>
-      <DrawerPrimitive.Overlay className="bg-navy-deep/40 fixed inset-0 z-50" />
+      <DrawerPrimitive.Overlay className="bg-scrim/50 fixed inset-0 z-50" />
       <DrawerPrimitive.Content
         className={cn(
           "border-border bg-card fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)] shadow-xl outline-none",

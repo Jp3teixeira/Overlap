@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SESSION_STATUSES } from "./labels";
+import { SESSION_BLOCKS, SESSION_STATUSES } from "./labels";
 import {
   isoDate,
   optionalInt,
@@ -26,6 +26,8 @@ export const sessionSchema = z.object({
 export type SessionInput = z.input<typeof sessionSchema>;
 export type SessionValues = z.output<typeof sessionSchema>;
 
+export const sessionBlockSchema = z.enum(SESSION_BLOCKS, { error: "Parte do treino inválida." });
+
 /** Item do treino: da biblioteca (exercise_id) ou livre (custom_title). */
 export const sessionItemSchema = z
   .object({
@@ -34,6 +36,7 @@ export const sessionItemSchema = z
     custom_title: optionalText(80).default(null),
     duration_min: requiredInt(1, 120, "Entre 1 e 120 minutos."),
     notes: optionalText(500).default(null),
+    block: sessionBlockSchema.default("fundamental"),
   })
   .refine((i) => i.exercise_id !== null || i.custom_title !== null, {
     path: ["custom_title"],
@@ -42,10 +45,11 @@ export const sessionItemSchema = z
 
 export type SessionItemInput = z.input<typeof sessionItemSchema>;
 
-/** Nova ordem dos itens (ids pela ordem que aparecem). */
+/** Nova ordem dos itens (ids pela ordem que aparecem) e, se houver, o item que mudou de parte. */
 export const reorderSchema = z.object({
   session_id: uuid,
   item_ids: z.array(uuid).min(1),
+  moved: z.object({ id: uuid, block: sessionBlockSchema }).optional(),
 });
 
 /** Fecho do treino. */
@@ -59,10 +63,11 @@ export const duplicateSessionSchema = z.object({
   session_date: isoDate,
 });
 
-/** Alterar um item já no treino: minutos e nota. */
+/** Alterar um item já no treino: minutos, nota e parte do treino. */
 export const sessionItemUpdateSchema = z.object({
   duration_min: requiredInt(1, 120, "Entre 1 e 120 minutos."),
   notes: optionalText(500).default(null),
+  block: sessionBlockSchema,
 });
 export type SessionItemUpdateInput = z.input<typeof sessionItemUpdateSchema>;
 

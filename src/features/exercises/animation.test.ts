@@ -56,7 +56,9 @@ describe("buildTimeline", () => {
   });
 
   it("na condução a bola vai com o jogador", () => {
-    const d = diagram({ arrows: [{ id: "a1", kind: "dribble", x1: 100, y1: 100, x2: 100, y2: 200 }] });
+    const d = diagram({
+      arrows: [{ id: "a1", kind: "dribble", x1: 100, y1: 100, x2: 100, y2: 200 }],
+    });
     const [s] = buildTimeline(d).steps;
     expect(s.moves.map((m) => m.id)).toEqual(["p1", "ball"]);
     expect(s.moves[1].to).toEqual({ x: 112, y: 200 });
@@ -81,7 +83,11 @@ describe("buildTimeline", () => {
       ],
     });
     const steps = buildTimeline(d).steps;
-    expect(steps[1].moves[0]).toEqual({ id: "p1", from: { x: 200, y: 200 }, to: { x: 250, y: 200 } });
+    expect(steps[1].moves[0]).toEqual({
+      id: "p1",
+      from: { x: 200, y: 200 },
+      to: { x: 250, y: 200 },
+    });
   });
 });
 

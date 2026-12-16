@@ -92,7 +92,11 @@ export function buildTimeline(diagram: Diagram): Timeline {
         const ballAt = ball ? (pos.get(ball.id) ?? ball) : null;
         // A bola do pé: a que está colada ao jogador antes de ele arrancar.
         if (ball && ballAt && Math.hypot(ballAt.x - at.x, ballAt.y - at.y) <= r * 2.2) {
-          const mv = { id: ball.id, from: { ...ballAt }, to: { x: ballAt.x + dx, y: ballAt.y + dy } };
+          const mv = {
+            id: ball.id,
+            from: { ...ballAt },
+            to: { x: ballAt.x + dx, y: ballAt.y + dy },
+          };
           moves.push(mv);
           pos.set(ball.id, mv.to);
         }

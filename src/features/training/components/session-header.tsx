@@ -2,32 +2,37 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, Pencil } from "lucide-react";
-import { formatDayLong, formatTime } from "@/lib/dates";
+import { ChevronLeft, Pencil, Share2 } from "lucide-react";
+import { formatAgo, formatDayLong, formatTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { STATUS_LABEL, type SessionStatus } from "../labels";
-import { needsClosing } from "../split";
-import type { SessionRow } from "../types";
+import { effectiveStatus } from "../split";
+import type { SessionItemView, SessionRow } from "../types";
 import { SessionSheet } from "./session-sheet";
+import { ShareSheet } from "./share-sheet";
 
 const STATUS_STYLE: Record<SessionStatus, string> = {
   planeado: "border-border bg-card text-foreground",
-  realizado: "border-transparent bg-[var(--result-win)] text-white",
+  realizado: "border-transparent bg-success text-white dark:text-background",
   cancelado: "border-transparent bg-muted text-muted-foreground",
 };
 
-/** Cabeçalho do treino: dia, hora, estado, números do treino e objetivo. */
+/** Cabeçalho do treino: dia, hora, estado, quem mexeu por último, números e objetivo. */
 export function SessionHeader({
   session,
+  items,
   today,
   canEdit,
 }: {
   session: SessionRow;
+  items: SessionItemView[];
   today: string;
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const status = effectiveStatus(session, today);
   const facts = [
     {
       label: "Duração",
@@ -42,17 +47,23 @@ export function SessionHeader({
       <div className="mb-2 flex items-center justify-between">
         <Link
           href="/treinos"
-          className="text-primary -ml-1.5 inline-flex h-9 items-center gap-0.5 rounded-md pr-2 text-[15px] font-medium"
+          className="text-primary hit-44 -ml-1.5 inline-flex h-9 items-center gap-0.5 rounded-md pr-2 text-[15px] font-medium"
         >
           <ChevronLeft className="size-5" strokeWidth={2} />
           Treinos
         </Link>
-        {canEdit && (
-          <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-            <Pencil className="!size-4" />
-            Editar
+        <div className="-mr-2 flex items-center gap-1">
+          <Button variant="ghost" size="sm" onClick={() => setSharing(true)}>
+            <Share2 className="!size-4" />
+            Partilhar
           </Button>
-        )}
+          {canEdit && (
+            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+              <Pencil className="!size-4" />
+              Editar
+            </Button>
+          )}
+        </div>
       </div>
 
       <h1 className="text-[26px] leading-[30px] font-[650] tracking-tight">
@@ -65,11 +76,16 @@ export function SessionHeader({
         <span
           className={cn(
             "rounded-full border px-2.5 py-0.5 text-[13px] font-medium",
-            STATUS_STYLE[session.status],
+            STATUS_STYLE[status],
           )}
         >
-          {needsClosing(session, today) ? "Por fechar" : STATUS_LABEL[session.status]}
+          {STATUS_LABEL[status]}
         </span>
+      </p>
+      <p className="text-muted-foreground mt-1.5 text-[13px]" suppressHydrationWarning>
+        {session.updated_by_name
+          ? `Mexido por ${session.updated_by_name}, ${formatAgo(session.updated_at)}`
+          : `Atualizado ${formatAgo(session.updated_at)}`}
       </p>
 
       {facts.length > 0 && (
@@ -85,21 +101,24 @@ export function SessionHeader({
 
       {session.objectives && (
         <section className="mt-5">
-          <h2 className="text-muted-foreground mb-1 text-[13px] font-semibold tracking-wide uppercase">
-            Objetivo
-          </h2>
+          <h2 className="text-muted-foreground mb-1 text-sm font-semibold">Objetivo</h2>
           <p className="text-[17px] leading-[25px] whitespace-pre-wrap">{session.objectives}</p>
         </section>
       )}
       {session.notes && (
         <section className="mt-5">
-          <h2 className="text-muted-foreground mb-1 text-[13px] font-semibold tracking-wide uppercase">
-            Notas
-          </h2>
+          <h2 className="text-muted-foreground mb-1 text-sm font-semibold">Notas</h2>
           <p className="text-[17px] leading-[25px] whitespace-pre-wrap">{session.notes}</p>
         </section>
       )}
 
+      <ShareSheet
+        open={sharing}
+        onOpenChange={setSharing}
+        session={session}
+        items={items}
+        canEdit={canEdit}
+      />
       {canEdit && (
         <SessionSheet open={editing} onOpenChange={setEditing} today={today} session={session} />
       )}

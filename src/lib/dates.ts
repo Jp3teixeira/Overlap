@@ -76,3 +76,20 @@ export function seasonOf(iso: string): string {
   const start = m >= 7 ? y : y - 1;
   return `${start}/${String((start + 1) % 100).padStart(2, "0")}`;
 }
+
+/**
+ * Há quanto tempo, para "editado há 5 min": "agora", "há 5 min", "há 3 h", "ontem",
+ * "há 4 dias" e, a partir de uma semana, a data ("qua, 4 nov").
+ */
+export function formatAgo(timestamp: string, now: Date = new Date()): string {
+  const then = new Date(timestamp);
+  const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000);
+  if (minutes < 1) return "agora";
+  if (minutes < 60) return `há ${minutes} min`;
+  if (minutes < 60 * 24 && todayISO(then) === todayISO(now))
+    return `há ${Math.floor(minutes / 60)} h`;
+  const days = daysBetween(todayISO(then), todayISO(now));
+  if (days <= 1) return "ontem";
+  if (days < 7) return `há ${days} dias`;
+  return formatDayShort(todayISO(then));
+}

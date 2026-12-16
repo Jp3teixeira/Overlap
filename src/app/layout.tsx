@@ -18,14 +18,15 @@ const archivo = localFont({
 
 export const metadata: Metadata = {
   title: { default: "Overlap", template: "%s · Overlap" },
-  description: "Ferramenta da equipa técnica do Candal Sub-11.",
+  description:
+    "Biblioteca de exercícios e planeamento de treinos para treinadores de futebol de formação.",
   robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#12306B" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
+    { media: "(prefers-color-scheme: light)", color: "#0D5C63" },
+    { media: "(prefers-color-scheme: dark)", color: "#0C1516" },
   ],
   width: "device-width",
   initialScale: 1,

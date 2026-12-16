@@ -12,14 +12,24 @@ import { closeSession, setSessionStatus } from "../actions";
 import type { SessionRow } from "../types";
 
 /** Fecho do treino: marcar como realizado e registar o que aconteceu. */
-export function SessionClose({ session, canEdit }: { session: SessionRow; canEdit: boolean }) {
+export function SessionClose({
+  session,
+  today,
+  canEdit,
+}: {
+  session: SessionRow;
+  today: string;
+  canEdit: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(session.post_notes ?? "");
   const [pending, startTransition] = useTransition();
-  const done = session.status === "realizado";
+  // Fecho automático: depois do dia, o treino conta como feito. A nota é opcional.
+  const started = session.session_date <= today;
+  const hasNote = Boolean(session.post_notes);
 
-  if (session.status === "cancelado") return null;
-  if (!canEdit && !done) return null;
+  if (session.status === "cancelado" || !started) return null;
+  if (!canEdit && !hasNote) return null;
 
   function openSheet() {
     setText(session.post_notes ?? "");
@@ -30,7 +40,7 @@ export function SessionClose({ session, canEdit }: { session: SessionRow; canEdi
     startTransition(async () => {
       const result = await runAction(() => closeSession(session.id, { post_notes: text }));
       if (!result.ok) return void toast.error(result.error);
-      toast.success(done ? "Nota guardada" : "Treino marcado como realizado");
+      toast.success("Nota guardada");
       setOpen(false);
     });
   }
@@ -47,50 +57,46 @@ export function SessionClose({ session, canEdit }: { session: SessionRow; canEdi
     <section className="mb-8">
       <SectionTitle>Depois do treino</SectionTitle>
 
-      {done ? (
-        <>
-          {session.post_notes ? (
-            <p className="text-[17px] leading-[25px] whitespace-pre-wrap">{session.post_notes}</p>
-          ) : (
-            <p className="text-muted-foreground text-[15px]">Realizado, sem notas.</p>
-          )}
-          {canEdit && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={openSheet}>
-                Editar nota
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-muted-foreground"
-                onClick={reopen}
-                disabled={pending}
-              >
-                Reabrir treino
-              </Button>
-            </div>
-          )}
-        </>
+      {hasNote ? (
+        <p className="text-[17px] leading-[25px] whitespace-pre-wrap">{session.post_notes}</p>
       ) : (
-        <Button onClick={openSheet} className="w-full sm:w-auto">
-          Marcar como realizado
-        </Button>
+        <p className="text-muted-foreground text-[15px] leading-[22px]">
+          O que correu bem, o que mudaste, o que repetir. Fica no histórico para da próxima vez.
+        </p>
+      )}
+      {canEdit && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={openSheet}>
+            {hasNote ? "Editar nota" : "Escrever nota"}
+          </Button>
+          {session.status === "realizado" && session.session_date >= today && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground"
+              onClick={reopen}
+              disabled={pending}
+            >
+              Reabrir treino
+            </Button>
+          )}
+        </div>
       )}
 
       <ResponsiveSheet
         open={open}
         onOpenChange={setOpen}
-        title={done ? "Nota do treino" : "Fechar treino"}
+        title="Nota do treino"
         footer={
           <Button onClick={save} disabled={pending}>
-            {pending ? "A guardar…" : done ? "Guardar nota" : "Marcar como realizado"}
+            {pending ? "A guardar…" : "Guardar nota"}
           </Button>
         }
       >
         <Field
           label="O que aconteceu?"
           htmlFor="close-notes"
-          hint="Opcional. O que correu bem, o que mudaste, quem faltou."
+          hint="Opcional. O que correu bem, o que mudaste, o que repetir."
         >
           <Textarea
             id="close-notes"

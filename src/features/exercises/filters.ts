@@ -42,8 +42,10 @@ export function searchPattern(q: string): string | null {
 }
 
 /** "6+" (mínimo de jogadores) ou "" se não há dados. */
-export function formatPlayers(min: number | null): string {
-  return min === null ? "" : `${min}+`;
+export function formatPlayers(min: number | null, max: number | null = null): string {
+  if (min !== null && max !== null) return min === max ? `${min}` : `${min}–${max}`;
+  if (min !== null) return `${min}+`;
+  return max !== null ? `até ${max}` : "";
 }
 
 /** "3 min × 3", "3 min", "3 séries" ou "" se não há dados. */

@@ -8,7 +8,7 @@ import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import { formatDayLong, formatTime } from "@/lib/dates";
 import { STATUS_LABEL } from "../labels";
-import { needsClosing, splitSessions } from "../split";
+import { splitSessions } from "../split";
 import type { SessionListItem } from "../types";
 import { SessionSheet } from "./session-sheet";
 
@@ -75,15 +75,19 @@ export function SessionList({
       ) : (
         <GroupedList>
           {list.map((s, i) => {
-            const meta = [
-              formatTime(s.start_time),
-              s.item_count > 0
-                ? `${s.item_count} ${s.item_count === 1 ? "exercício" : "exercícios"}`
-                : "Sem exercícios",
-              s.objectives,
-            ]
-              .filter(Boolean)
-              .join(" · ");
+            // No histórico, o que se fez (para ver o que já se repetiu); nos próximos, o objetivo.
+            const meta =
+              tab === "history" && s.item_names.length > 0
+                ? s.item_names.join(" · ")
+                : [
+                    formatTime(s.start_time),
+                    s.item_count > 0
+                      ? `${s.item_count} ${s.item_count === 1 ? "exercício" : "exercícios"}`
+                      : "Sem exercícios",
+                    s.objectives,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
             return (
               <ListRow
                 key={s.id}
@@ -91,7 +95,7 @@ export function SessionList({
                 title={formatDayLong(s.session_date)}
                 meta={meta}
                 marker={tab === "next" && i === 0}
-                trailing={<Trailing s={s} today={today} />}
+                trailing={<Trailing s={s} />}
               />
             );
           })}
@@ -114,15 +118,13 @@ export function SessionList({
   );
 }
 
-function Trailing({ s, today }: { s: SessionListItem; today: string }) {
+function Trailing({ s }: { s: SessionListItem }) {
   if (s.status === "cancelado")
     return <span className="text-muted-foreground text-[13px]">{STATUS_LABEL.cancelado}</span>;
-  if (needsClosing(s, today))
-    return <span className="text-muted-foreground text-[13px]">Por fechar</span>;
   if (s.item_count === 0) return null;
   const over = s.target_duration_min !== null && s.total_min > s.target_duration_min;
   return (
-    <span className={over ? "text-destructive font-semibold" : "font-semibold"}>
+    <span className={over ? "text-warning font-semibold" : "font-semibold"}>
       {s.target_duration_min ? `${s.total_min}/${s.target_duration_min}′` : `${s.total_min}′`}
     </span>
   );

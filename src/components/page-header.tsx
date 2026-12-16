@@ -15,7 +15,7 @@ export function PageHeader({ title, subtitle, back, action }: PageHeaderProps) {
       {back && (
         <Link
           href={back.href}
-          className="text-primary mb-2 -ml-1.5 inline-flex h-9 items-center gap-0.5 rounded-md pr-2 text-[15px] font-medium"
+          className="text-primary hit-44 mb-2 -ml-1.5 inline-flex h-9 items-center gap-0.5 rounded-md pr-2 text-[15px] font-medium"
         >
           <ChevronLeft className="size-5" strokeWidth={2} />
           {back.label}

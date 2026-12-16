@@ -158,9 +158,15 @@ export function formationLabel(d: Diagram | null): string | null {
   if (!d) return null;
   const count = (k: PieceKind) => d.pieces.filter((p) => p.kind === k).length;
   const teams = [count("a"), count("b"), count("c")].filter((n) => n > 0);
-  if (teams.length < 2) return null;
   const n = count("n");
-  return `${teams.join(" vs ")}${n > 0 ? ` + ${n}` : ""}`;
+  const gk = count("gk");
+  const keepers = gk > 0 ? ` · ${gk} GR` : "";
+  if (teams.length < 2) {
+    // Sem oposição desenhada: diz só quantos jogadores há (ex.: exercício técnico).
+    const total = teams.reduce((s, x) => s + x, 0) + n + gk;
+    return total > 1 ? `${total} jogadores` : null;
+  }
+  return `${teams.join("v")}${n > 0 ? `+${n}` : ""}${keepers}`;
 }
 
 /** O que existe no desenho, para a legenda da vista de leitura. */

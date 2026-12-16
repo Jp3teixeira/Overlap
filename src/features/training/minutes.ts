@@ -4,7 +4,7 @@ export type TimeSegment = {
   id: string;
   /** Largura em % da barra. */
   widthPct: number;
-  /** 1–4: tom de navy pela ordem do treino. */
+  /** 1–4: tom da paleta pela ordem do treino. */
   tone: 1 | 2 | 3 | 4;
 };
 

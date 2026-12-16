@@ -2,9 +2,12 @@ import type { SessionStatus } from "./labels";
 
 type SplittableSession = { session_date: string; start_time: string | null; status: SessionStatus };
 
-/** Treino planeado cuja data já passou e ainda não foi fechado. */
-export function needsClosing(s: SplittableSession, today: string): boolean {
-  return s.status === "planeado" && s.session_date < today;
+/**
+ * Estado que se mostra. Fecho automático: um treino planeado cuja data já passou conta
+ * como realizado (ninguém tem de o "fechar"; a nota do que aconteceu é opcional).
+ */
+export function effectiveStatus(s: SplittableSession, today: string): SessionStatus {
+  return s.status === "planeado" && s.session_date < today ? "realizado" : s.status;
 }
 
 const byDateTime = (a: SplittableSession, b: SplittableSession) =>

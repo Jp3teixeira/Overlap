@@ -6,7 +6,7 @@ import {
   targetNote,
   timeBarSegments,
 } from "./minutes";
-import { needsClosing, splitSessions } from "./split";
+import { splitSessions } from "./split";
 
 const brief = [
   { id: "a", duration_min: 5 }, // Aquecimento
@@ -110,10 +110,5 @@ describe("splitSessions", () => {
   it("histórico: o resto, do mais recente para o mais antigo", () => {
     const { history } = splitSessions(list, "2026-11-04");
     expect(history.map((x) => x.session_date)).toEqual(["2026-11-12", "2026-11-03", "2026-11-02"]);
-  });
-  it("needsClosing: planeado com data passada", () => {
-    expect(needsClosing(s("2026-11-02", "planeado"), "2026-11-04")).toBe(true);
-    expect(needsClosing(s("2026-11-04", "planeado"), "2026-11-04")).toBe(false);
-    expect(needsClosing(s("2026-11-02", "realizado"), "2026-11-04")).toBe(false);
   });
 });

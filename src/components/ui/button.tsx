@@ -8,7 +8,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary text-primary-foreground hover:bg-navy-deep active:bg-navy-deep",
+        primary:
+          "bg-primary text-primary-foreground hover:bg-primary-strong active:bg-primary-strong",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/70",
         outline: "border border-border bg-card text-foreground hover:bg-muted",
         ghost: "text-foreground hover:bg-muted",
@@ -16,7 +17,7 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-11 px-4 text-[15px]",
-        sm: "h-9 px-3 text-sm",
+        sm: "h-9 px-3 text-sm hit-44",
         lg: "h-12 px-5 text-base",
         icon: "size-11",
       },

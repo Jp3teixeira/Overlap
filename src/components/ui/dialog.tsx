@@ -16,7 +16,7 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="bg-navy-deep/40 fixed inset-0 z-50" />
+      <DialogPrimitive.Overlay className="bg-scrim/50 fixed inset-0 z-50" />
       <DialogPrimitive.Content
         className={cn(
           "border-border bg-card fixed top-1/2 left-1/2 z-50 grid max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border p-6 shadow-xl outline-none",

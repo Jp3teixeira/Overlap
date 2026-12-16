@@ -10,6 +10,8 @@ import { getSession } from "@/features/training/queries";
 import { formatDayLong, todayISO } from "@/lib/dates";
 import { getCurrentTeam } from "@/lib/team";
 
+const ACTIVE = { q: "", tags: [], archived: false };
+
 export default function SessionPage({ params }: PageProps<"/treinos/[id]">) {
   return (
     <Suspense fallback={<SessionSkeleton />}>
@@ -20,17 +22,15 @@ export default function SessionPage({ params }: PageProps<"/treinos/[id]">) {
 
 async function SessionData({ params }: Pick<PageProps<"/treinos/[id]">, "params">) {
   const { id } = await params;
-  const { session, items } = await getSession(id);
-  const [team, library] = await Promise.all([
-    getCurrentTeam(),
-    listExercises({ q: "", tags: [], archived: false }),
-  ]);
+  const [{ session, items }, team] = await Promise.all([getSession(id), getCurrentTeam()]);
+  // A biblioteca não trava a página: segue como promessa e só é lida ao abrir "Adicionar".
+  const library = team.canEdit ? listExercises(ACTIVE) : Promise.resolve([]);
   const today = todayISO();
 
   return (
     <>
       <title>{`Treino ${formatDayLong(session.session_date)} · Overlap`}</title>
-      <SessionHeader session={session} today={today} canEdit={team.canEdit} />
+      <SessionHeader session={session} items={items} today={today} canEdit={team.canEdit} />
       <SessionPlan
         sessionId={session.id}
         items={items}
@@ -38,7 +38,7 @@ async function SessionData({ params }: Pick<PageProps<"/treinos/[id]">, "params"
         library={library}
         canEdit={team.canEdit}
       />
-      <SessionClose session={session} canEdit={team.canEdit} />
+      <SessionClose session={session} today={today} canEdit={team.canEdit} />
 
       {team.canEdit && <SessionActions session={session} today={today} />}
     </>

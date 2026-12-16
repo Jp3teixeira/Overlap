@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  formatAgo,
   daysBetween,
   formatCountdown,
   formatDayLong,
@@ -53,5 +54,19 @@ describe("dates", () => {
     expect(formatCountdown("2026-11-04", "2026-11-01")).toBe("Há 3 dias");
     // passa a mudança de hora (fim de outubro) sem erros de arredondamento
     expect(daysBetween("2026-10-24", "2026-10-31")).toBe(7);
+  });
+});
+
+describe("formatAgo", () => {
+  const now = new Date("2026-12-16T18:00:00Z");
+  it("minutos e horas no próprio dia", () => {
+    expect(formatAgo("2026-12-16T17:59:40Z", now)).toBe("agora");
+    expect(formatAgo("2026-12-16T17:55:00Z", now)).toBe("há 5 min");
+    expect(formatAgo("2026-12-16T15:00:00Z", now)).toBe("há 3 h");
+  });
+  it("ontem, dias e depois a data", () => {
+    expect(formatAgo("2026-12-15T22:00:00Z", now)).toBe("ontem");
+    expect(formatAgo("2026-12-12T10:00:00Z", now)).toBe("há 4 dias");
+    expect(formatAgo("2026-12-02T10:00:00Z", now)).toBe("qua, 2 dez");
   });
 });

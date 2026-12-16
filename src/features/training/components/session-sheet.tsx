@@ -47,9 +47,7 @@ const fromSession = (s: SessionRow): Values => ({
 function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-4">
-      <h3 className="text-muted-foreground text-[13px] font-semibold tracking-wide uppercase">
-        {title}
-      </h3>
+      <h3 className="text-muted-foreground text-sm font-semibold">{title}</h3>
       {children}
     </section>
   );

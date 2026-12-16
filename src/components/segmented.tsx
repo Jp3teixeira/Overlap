@@ -32,7 +32,7 @@ export function Segmented<T extends string>({
             aria-checked={checked}
             onClick={() => onChange(o.value)}
             className={cn(
-              "focus-visible:ring-ring h-9 rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2",
+              "focus-visible:ring-ring hit-44 h-10 rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2",
               checked
                 ? "bg-card text-foreground ring-border ring-1"
                 : "text-muted-foreground active:bg-card/60",

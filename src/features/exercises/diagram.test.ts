@@ -70,8 +70,8 @@ describe("helpers do desenho", () => {
     expect(isDiagramEmpty(base())).toBe(false);
   });
 
-  it("formationLabel só aparece com pelo menos duas equipas", () => {
-    expect(formationLabel(base())).toBe("2 vs 1 + 1");
+  it("formationLabel: equipas, apoios e GR; sem oposição diz só quantos jogadores", () => {
+    expect(formationLabel(base())).toBe("2v1+1 · 1 GR");
     const three = {
       ...base(),
       pieces: [
@@ -82,8 +82,9 @@ describe("helpers do desenho", () => {
         { id: "5", kind: "c" as const, x: 1, y: 1 },
       ],
     };
-    expect(formationLabel(three)).toBe("2 vs 1 vs 2");
-    expect(formationLabel({ ...three, pieces: three.pieces.slice(0, 2) })).toBeNull();
+    expect(formationLabel(three)).toBe("2v1v2");
+    expect(formationLabel({ ...three, pieces: three.pieces.slice(0, 2) })).toBe("2 jogadores");
+    expect(formationLabel({ ...three, pieces: three.pieces.slice(0, 1) })).toBeNull();
     expect(formationLabel(emptyDiagram("campo"))).toBeNull();
     expect(formationLabel(null)).toBeNull();
   });

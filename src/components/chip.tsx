@@ -15,7 +15,7 @@ export function Chip({ selected = false, onClick, children }: ChipProps) {
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "focus-visible:ring-ring inline-flex h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
+        "focus-visible:ring-ring hit-44 inline-flex h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
         selected
           ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-card text-foreground active:bg-muted",

@@ -26,7 +26,7 @@ export function MinutesStepper({
       <Button
         variant="outline"
         size="icon"
-        className="size-9"
+        className="size-11"
         aria-label={`Menos ${step} minutos`}
         disabled={value <= min}
         onClick={() => onChange(clamp(value - step))}
@@ -42,7 +42,7 @@ export function MinutesStepper({
       <Button
         variant="outline"
         size="icon"
-        className="size-9"
+        className="size-11"
         aria-label={`Mais ${step} minutos`}
         disabled={value >= max}
         onClick={() => onChange(clamp(value + step))}

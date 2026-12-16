@@ -71,6 +71,9 @@ describe("formatPlayers", () => {
   it("mostra o mínimo com +", () => {
     expect(formatPlayers(6)).toBe("6+");
     expect(formatPlayers(null)).toBe("");
+    expect(formatPlayers(8, 12)).toBe("8–12");
+    expect(formatPlayers(8, 8)).toBe("8");
+    expect(formatPlayers(null, 10)).toBe("até 10");
   });
 });
 

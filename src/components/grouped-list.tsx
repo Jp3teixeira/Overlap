@@ -34,7 +34,7 @@ export function ListRow({ title, meta, leading, trailing, marker, href, onClick 
       <span className="min-w-0 flex-1">
         <span className="block truncate text-base leading-[22px] font-medium">{title}</span>
         {meta && (
-          <span className="text-muted-foreground mt-0.5 block truncate text-[13px] leading-[18px]">
+          <span className="text-muted-foreground mt-0.5 line-clamp-2 text-[13px] leading-[18px]">
             {meta}
           </span>
         )}
