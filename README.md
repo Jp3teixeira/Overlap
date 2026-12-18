@@ -1,34 +1,34 @@
 # Overlap
 
-App web para treinadores de futebol de formação: biblioteca de exercícios e planeamento de treinos. Pensada para o **telemóvel, no campo, com pouca paciência**: cada ecrã tem de se perceber em dois segundos e usar-se com uma mão.
+A web app for youth football coaches: an exercise library and training-session planner. Built for **the phone, on the pitch, with little patience**: every screen has to make sense in two seconds and work with one hand.
 
-Biblioteca de exercícios com o campo desenhado e planeamento de treinos com barra de tempo. Modo claro e modo escuro.
+Exercise library with the pitch drawn on screen, and session planning with a time bar. Light and dark mode.
 
-> Os screenshots usam dados inventados e são anteriores à limpeza de 2026-12-16 (o plantel e os jogos já não existem).
+> The screenshots use made-up data and predate the 2026-12-16 clean-up (the squad and match features no longer exist).
 
-| Treino                                                                                                       | Exercício (campo)                                                                                         |
+| Training session                                                                                             | Exercise (pitch)                                                                                          |
 | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| <img src="docs/screenshots/treino-plantel-light.png" width="240" alt="Plano de treino com barra de tempo"> | <img src="docs/screenshots/exercicio-light.png" width="240" alt="Desenho de um exercício num meio campo"> |
-| <img src="docs/screenshots/treino-plantel-dark.png" width="240" alt="O mesmo em modo escuro">              | <img src="docs/screenshots/exercicio-dark.png" width="240" alt="Exercício em modo escuro">                |
+| <img src="docs/screenshots/treino-plantel-light.png" width="240" alt="Training plan with time bar"> | <img src="docs/screenshots/exercicio-light.png" width="240" alt="An exercise drawn on a half pitch"> |
+| <img src="docs/screenshots/treino-plantel-dark.png" width="240" alt="The same plan in dark mode">  | <img src="docs/screenshots/exercicio-dark.png" width="240" alt="Exercise in dark mode">               |
 
-## O que tem de interessante
+## What's interesting
 
-- **Editor de campo em SVG puro, sem bibliotecas.** O exercício guarda-se como JSON (`{ field, pieces, arrows, zones }`) validado com Zod, em coordenadas do campo. O mesmo componente desenha a miniatura da lista, a vista grande e o editor, que acrescenta eventos de ponteiro por cima (arrastar, rodar mini-balizas em qualquer ângulo, setas de passe, desmarcação, condução e remate, desfazer). Ver `src/features/exercises`.
-- **Barra de tempo do treino.** Um segmento por exercício, proporcional aos minutos, contra a duração alvo. Funções puras com testes (`src/features/training/minutes.ts`).
-- **Isolamento por equipa na base de dados, não só na app.** Row Level Security em todas as tabelas e chaves estrangeiras compostas `(team_id, id)`, para que um registo de uma equipa nunca possa apontar para outro de outra equipa. Bucket de imagens privado com URLs assinados de 1 h. Ver `docs/DATABASE.md`.
-- **Next.js 16 com Cache Components.** O shell das páginas é estático e os dados chegam por streaming dentro de `<Suspense>`. Server Actions seguem sempre a mesma ordem (validar, autenticar, escrever, refrescar) e devolvem um `ActionResult` tipado, sem lançar erros esperados para o cliente.
-- **Tema sem flash.** Automático (segue o telemóvel), claro ou escuro; um script no `<head>` aplica o tema antes da primeira pintura. Os componentes só usam tokens de cor.
-- **Backup semanal cifrado** da base de dados (GitHub Actions, `pg_dump` + `gpg`), porque o plano gratuito do Supabase não faz backups.
-- **Feito para o telemóvel:** alvos de toque de 44 px, inputs de 16 px (sem zoom no iOS), formulários em gavetas inferiores, instalável no ecrã principal.
+- **Pitch editor in plain SVG, no libraries.** An exercise is stored as JSON (`{ field, pieces, arrows, zones }`) validated with Zod, in pitch coordinates. The same component renders the list thumbnail, the large view and the editor, which layers pointer events on top (drag, rotate mini-goals to any angle, pass, run, dribble and shot arrows, undo). See `src/features/exercises`.
+- **Session time bar.** One segment per exercise, proportional to its minutes, against the target duration. Pure functions with tests (`src/features/training/minutes.ts`).
+- **Team isolation in the database, not just in the app.** Row Level Security on every table and composite foreign keys `(team_id, id)`, so a record from one team can never point to another team's record. Private image bucket with 1-hour signed URLs. See `docs/DATABASE.md`.
+- **Next.js 16 with Cache Components.** The page shell is static and data streams in inside `<Suspense>`. Server Actions always follow the same order (validate, authenticate, write, refresh) and return a typed `ActionResult`, without throwing expected errors to the client.
+- **No theme flash.** Automatic (follows the phone), light or dark; a script in `<head>` applies the theme before first paint. Components only use colour tokens.
+- **Weekly encrypted database backup** (GitHub Actions, `pg_dump` + `gpg`), because Supabase's free plan doesn't back up.
+- **Built for phones:** 44 px touch targets, 16 px inputs (no zoom on iOS), forms in bottom sheets, installable on the home screen.
 
 ## Stack
 
-Next.js 16 (App Router), TypeScript estrito, Tailwind CSS v4, Radix/Vaul (componentes ao estilo shadcn/ui), Supabase (Postgres, Auth, Storage) via `@supabase/ssr`, Zod, Vitest, Vercel. Fonte Archivo variável, servida pelo próprio site.
+Next.js 16 (App Router), strict TypeScript, Tailwind CSS v4, Radix/Vaul (shadcn/ui-style components), Supabase (Postgres, Auth, Storage) via `@supabase/ssr`, Zod, Vitest, Vercel. Variable Archivo font, self-hosted.
 
-## Correr
+## Running it
 
 ```bash
-cp .env.example .env.local   # URL e chave publishable do projeto Supabase
+cp .env.example .env.local   # Supabase project URL and publishable key
 npm install
 npm run dev                  # http://localhost:3000
 npm run lint
@@ -37,8 +37,8 @@ npm run test
 npm run build
 ```
 
-O schema está em `supabase/migrations/` (fonte da verdade) e os testes de RLS em `supabase/tests/rls_smoke.sql`. Só existem no cliente a URL e a chave publishable; a chave secreta nunca entra no código.
+The schema lives in `supabase/migrations/` (source of truth) and the RLS tests in `supabase/tests/rls_smoke.sql`. Only the URL and the publishable key exist on the client; the secret key never goes into the code.
 
-## Documentação
+## Docs
 
-`docs/PRD.md` (produto), `docs/DESIGN.md` (visual), `docs/DATABASE.md` (dados, segurança e backups), `docs/ROADMAP.md` (tarefas). Contexto para agentes de AI: `AGENTS.md`.
+`docs/PRD.md` (product), `docs/DESIGN.md` (visual), `docs/DATABASE.md` (data, security and backups), `docs/ROADMAP.md` (tasks). Context for AI agents: `AGENTS.md`. The UI is in Portuguese (pt-PT); code and database are in English.
